@@ -1,8 +1,8 @@
 $ErrorActionPreference = "Stop"
 
 $Root = Split-Path -Parent $PSScriptRoot
-$Out = Join-Path ([System.IO.Path]::GetTempPath()) "HeadroomTrayTests"
-$Exe = Join-Path $Out "HeadroomTrayTests.exe"
+$Out = Join-Path ([System.IO.Path]::GetTempPath()) "HeadroomTaskbarTests"
+$Exe = Join-Path $Out "HeadroomTaskbarTests.exe"
 $Csc = "C:\Windows\Microsoft.NET\Framework64\v4.0.30319\csc.exe"
 
 New-Item -ItemType Directory -Force -Path $Out | Out-Null

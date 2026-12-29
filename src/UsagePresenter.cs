@@ -4,7 +4,7 @@ namespace Headroom
 {
     enum UsageLevel { Normal, Warning, Critical, Inactive }
 
-    // What a tray icon shows: a number (or mark) and the weekly bar below it.
+    // What a notification icon shows: a number (or mark) and the weekly bar below it.
     struct IconView
     {
         public string Text;
@@ -51,12 +51,12 @@ namespace Headroom
     {
         const int MaxTooltipLength = 63;
 
-        public static bool ShowUsed(ServiceState service, TraySettings settings)
+        public static bool ShowUsed(ServiceState service, AppSettings settings)
         {
             return service.Name == "Claude" ? settings.ClaudeShowUsed : settings.CodexShowUsed;
         }
 
-        public static IconView Icon(ServiceState service, TraySettings settings)
+        public static IconView Icon(ServiceState service, AppSettings settings)
         {
             if (NeedsLogin(service.Status))
                 return new IconView { Text = "!", TextLevel = UsageLevel.Warning };
@@ -83,7 +83,7 @@ namespace Headroom
             };
         }
 
-        public static UsageCard Card(ServiceState service, TraySettings settings, DateTime now)
+        public static UsageCard Card(ServiceState service, AppSettings settings, DateTime now)
         {
             UsageData data = service.Data;
             if (NeedsLogin(service.Status) || !data.HasAnyValue())
@@ -122,7 +122,7 @@ namespace Headroom
             };
         }
 
-        public static UsageLevel Level(int? remaining, TraySettings settings)
+        public static UsageLevel Level(int? remaining, AppSettings settings)
         {
             if (!remaining.HasValue) return UsageLevel.Inactive;
             if (remaining.Value <= settings.CriticalRemainingPercent) return UsageLevel.Critical;
@@ -130,7 +130,7 @@ namespace Headroom
             return UsageLevel.Normal;
         }
 
-        public static string Tooltip(ServiceState service, TraySettings settings, DateTime now)
+        public static string Tooltip(ServiceState service, AppSettings settings, DateTime now)
         {
             bool en = settings.EnglishMenu;
             bool showUsed = ShowUsed(service, settings);

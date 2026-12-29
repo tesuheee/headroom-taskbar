@@ -11,14 +11,14 @@ $Out = Join-Path $PSScriptRoot $OutDirName
 
 New-Item -ItemType Directory -Force -Path $Out | Out-Null
 
-$ExeName = "HeadroomTray.exe"
-if ($DebugFixture) { $ExeName = "HeadroomTray.fixture.exe" }
-elseif ($Version) { $ExeName = "HeadroomTray-v$Version.exe" }
+$ExeName = "HeadroomTaskbar.exe"
+if ($DebugFixture) { $ExeName = "HeadroomTaskbar.fixture.exe" }
+elseif ($Version) { $ExeName = "HeadroomTaskbar-v$Version.exe" }
 $Exe = Join-Path $Out $ExeName
 $AssemblyName = [System.IO.Path]::GetFileNameWithoutExtension($ExeName)
-$Project = Join-Path $PSScriptRoot "HeadroomTray.csproj"
+$Project = Join-Path $PSScriptRoot "HeadroomTaskbar.csproj"
 $VersionInfoDir = Join-Path $PSScriptRoot "obj"
-$VersionInfoFile = Join-Path $VersionInfoDir "HeadroomTray.VersionInfo.cs"
+$VersionInfoFile = Join-Path $VersionInfoDir "HeadroomTaskbar.VersionInfo.cs"
 $TargetFramework = "v4.8"
 $ProgramFilesX86 = ${env:ProgramFiles(x86)}
 if (!$ProgramFilesX86) { $ProgramFilesX86 = $env:ProgramFiles }
@@ -50,8 +50,8 @@ $InformationalVersionLiteral = $InformationalVersion.Replace('\', '\\').Replace(
 New-Item -ItemType Directory -Force -Path $VersionInfoDir | Out-Null
 @(
   "using System.Reflection;",
-  "[assembly: AssemblyTitle(""Headroom Tray"")]",
-  "[assembly: AssemblyProduct(""Headroom Tray"")]",
+  "[assembly: AssemblyTitle(""Headroom Taskbar"")]",
+  "[assembly: AssemblyProduct(""Headroom Taskbar"")]",
   "[assembly: AssemblyVersion(""$FileVersion"")]",
   "[assembly: AssemblyFileVersion(""$FileVersion"")]",
   "[assembly: AssemblyInformationalVersion(""$InformationalVersionLiteral"")]"
@@ -86,7 +86,7 @@ if (Test-Path $thumbprintFile) {
 if ($Version) {
     $ReleaseOut = Join-Path $PSScriptRoot "releases"
     New-Item -ItemType Directory -Force -Path $ReleaseOut | Out-Null
-    $ZipPath = Join-Path $ReleaseOut "HeadroomTray-v$Version.zip"
+    $ZipPath = Join-Path $ReleaseOut "HeadroomTaskbar-v$Version.zip"
     if (Test-Path $ZipPath) { Remove-Item $ZipPath -Force }
     Compress-Archive -Path $Exe -DestinationPath $ZipPath
     "Packaged: $ZipPath"

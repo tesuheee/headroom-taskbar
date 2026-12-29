@@ -6,9 +6,9 @@ namespace Headroom
 {
     static class SettingsStore
     {
-        public static TraySettings Load(string targetPath, string seedPath)
+        public static AppSettings Load(string targetPath, string seedPath)
         {
-            var settings = new TraySettings();
+            var settings = new AppSettings();
             try
             {
                 if (!File.Exists(targetPath))
@@ -59,7 +59,7 @@ namespace Headroom
             return settings;
         }
 
-        public static void Save(string path, TraySettings settings)
+        public static void Save(string path, AppSettings settings)
         {
             try
             {

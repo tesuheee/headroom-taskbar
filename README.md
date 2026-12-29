@@ -1,8 +1,8 @@
 [**English**] · [日本語](README.ja.md)
 
-# Headroom Tray — Claude Code & Codex usage in the taskbar
+# Headroom Taskbar — Claude Code & Codex usage in the taskbar
 
-Headroom Tray shows your remaining Claude Code and Codex quota inside the Windows 11 taskbar. It has no separate window: everything is read and configured from the taskbar. It is derived from [Headroom](https://github.com/tesuheee/headroom-ai-usage-monitor), the desktop widget.
+Headroom Taskbar shows your remaining Claude Code and Codex quota inside the Windows 11 taskbar. It has no separate window: everything is read and configured from the taskbar. It is derived from [Headroom](https://github.com/tesuheee/headroom-ai-usage-monitor), the desktop widget.
 
 ## Reading the display
 
@@ -45,8 +45,8 @@ Switch with `Display > Show as notification icons`. Windows 10 always uses this 
 ## Files
 
 - Credentials: `%USERPROFILE%\.claude\.credentials.json` and `%USERPROFILE%\.codex\auth.json`, shared with each CLI
-- Settings: `%LOCALAPPDATA%\HeadroomTray\settings.json`, seeded from Headroom's settings on first launch if present
-- Logs: `%USERPROFILE%\.headroom-tray`
+- Settings: `%LOCALAPPDATA%\HeadroomTaskbar\settings.json`, seeded on first launch from the settings of version 1.0.0 (`HeadroomTray`) or Headroom, if present
+- Logs: `%USERPROFILE%\.headroom-taskbar`
 
 It can run alongside Headroom; each app then queries the usage APIs on its own.
 
@@ -59,10 +59,10 @@ Requires the .NET Framework 4.8 Developer Pack.
 .\tests\run-tests.ps1
 ```
 
-This creates `bin\HeadroomTray.exe`. The version comes from the `VERSION` file. `.\build.ps1 -Version 1.0.0` also packages a zip in `releases\`; pushing the tag `v` + `VERSION` publishes a GitHub release.
+This creates `bin\HeadroomTaskbar.exe`. The version comes from the `VERSION` file. `.\build.ps1 -Version 1.0.0` also packages a zip in `releases\`; pushing the tag `v` + `VERSION` publishes a GitHub release.
 
 To check the display without calling the APIs, start with a [fixture](docs/fixtures/README.md):
 
 ```powershell
-.\bin\HeadroomTray.exe --fixture .\docs\fixtures\03-weekly-exhausted
+.\bin\HeadroomTaskbar.exe --fixture .\docs\fixtures\03-weekly-exhausted
 ```

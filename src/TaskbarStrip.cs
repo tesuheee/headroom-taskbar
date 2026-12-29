@@ -208,7 +208,7 @@ namespace Headroom
                 Taskbar = taskbar;
                 CreateHandle(new CreateParams
                 {
-                    Caption = "Headroom Tray",
+                    Caption = "Headroom Taskbar",
                     Parent = taskbar,
                     Style = WS_CHILD | WS_VISIBLE | WS_CLIPSIBLINGS,
                     ExStyle = WS_EX_LAYERED | WS_EX_NOACTIVATE | WS_EX_TOOLWINDOW,

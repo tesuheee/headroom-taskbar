@@ -16,12 +16,12 @@ namespace Headroom
     {
         public const int DefaultRateLimitBackoffMinutes = 30;
 
-        public static int SchedulerIntervalMs(TraySettings settings, ServiceState claude, ServiceState codex, DateTime now)
+        public static int SchedulerIntervalMs(AppSettings settings, ServiceState claude, ServiceState codex, DateTime now)
         {
             return 10000;
         }
 
-        public static RefreshDecision Evaluate(ServiceState service, TraySettings settings, DateTime now)
+        public static RefreshDecision Evaluate(ServiceState service, AppSettings settings, DateTime now)
         {
             var decision = new RefreshDecision();
             if (service.ManuallyLoggedOut || service.IsRefreshing) return decision;
@@ -46,7 +46,7 @@ namespace Headroom
             return decision;
         }
 
-        public static TimeSpan DueInterval(ServiceState service, TraySettings settings, DateTime now)
+        public static TimeSpan DueInterval(ServiceState service, AppSettings settings, DateTime now)
         {
             if (IsNearOrRecentReset(service.Data, now))
                 return TimeSpan.FromSeconds(10);

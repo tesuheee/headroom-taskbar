@@ -85,8 +85,8 @@ namespace Headroom
                 if (values.ContainsKey("code") && error == null) code = values["code"];
 
                 string body = error == null
-                    ? "<!doctype html><html lang='ja'><head><meta charset='utf-8'><title>Headroom Tray</title></head><body style='font-family:Segoe UI,sans-serif;text-align:center;padding-top:80px;color:#222;'><h2>Headroom Tray ログイン完了</h2><p>このタブを閉じてください。</p></body></html>"
-                    : "<!doctype html><html lang='ja'><head><meta charset='utf-8'><title>Headroom Tray</title></head><body style='font-family:Segoe UI,sans-serif;text-align:center;padding-top:80px;color:#b00;'><h2>Headroom Tray ログイン失敗</h2><p>" + WebUtility.HtmlEncode(error) + "</p></body></html>";
+                    ? "<!doctype html><html lang='ja'><head><meta charset='utf-8'><title>Headroom Taskbar</title></head><body style='font-family:Segoe UI,sans-serif;text-align:center;padding-top:80px;color:#222;'><h2>Headroom Taskbar ログイン完了</h2><p>このタブを閉じてください。</p></body></html>"
+                    : "<!doctype html><html lang='ja'><head><meta charset='utf-8'><title>Headroom Taskbar</title></head><body style='font-family:Segoe UI,sans-serif;text-align:center;padding-top:80px;color:#b00;'><h2>Headroom Taskbar ログイン失敗</h2><p>" + WebUtility.HtmlEncode(error) + "</p></body></html>";
                 byte[] buf = System.Text.Encoding.UTF8.GetBytes(body);
                 ctx.Response.ContentType = "text/html; charset=utf-8";
                 ctx.Response.ContentLength64 = buf.Length;

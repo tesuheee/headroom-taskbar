@@ -6,11 +6,23 @@ namespace Headroom
     static class Autostart
     {
         const string RunKey = @"Software\Microsoft\Windows\CurrentVersion\Run";
-        const string ValueName = "HeadroomTray";
+        const string ValueName = "HeadroomTaskbar";
+        // Value name of version 1.0.0.
+        const string LegacyValueName = "HeadroomTray";
 
         static string Command
         {
             get { return "\"" + Application.ExecutablePath + "\""; }
+        }
+
+        public static void MigrateLegacyEntry()
+        {
+            using (var key = Registry.CurrentUser.OpenSubKey(RunKey, true))
+            {
+                if (key == null || key.GetValue(LegacyValueName) == null) return;
+                key.SetValue(ValueName, Command);
+                key.DeleteValue(LegacyValueName, false);
+            }
         }
 
         public static bool Enabled

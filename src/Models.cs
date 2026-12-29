@@ -98,7 +98,7 @@ namespace Headroom
         }
     }
 
-    sealed class TraySettings
+    sealed class AppSettings
     {
         public string MenuLanguage = DefaultLanguage();
         public string DisplayLanguage = DefaultLanguage();
@@ -125,7 +125,7 @@ namespace Headroom
             {
                 return Path.Combine(
                     Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
-                    "HeadroomTray",
+                    "HeadroomTaskbar",
                     "settings.json");
             }
         }
@@ -135,15 +135,14 @@ namespace Headroom
             get { return Path.GetDirectoryName(SettingsPath); }
         }
 
-        // The Headroom widget's settings file seeds the initial values on first launch.
-        internal static string WidgetSettingsPath
+        // Seeds the initial values on first launch: settings of version 1.0.0 (HeadroomTray), else of the Headroom widget.
+        internal static string SeedSettingsPath
         {
             get
             {
-                return Path.Combine(
-                    Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
-                    "Headroom",
-                    "settings.json");
+                string root = Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
+                string legacy = Path.Combine(root, "HeadroomTray", "settings.json");
+                return File.Exists(legacy) ? legacy : Path.Combine(root, "Headroom", "settings.json");
             }
         }
 
@@ -164,12 +163,12 @@ namespace Headroom
             return "en";
         }
 
-        public static TraySettings Load()
+        public static AppSettings Load()
         {
-            return SettingsStore.Load(SettingsPath, WidgetSettingsPath);
+            return SettingsStore.Load(SettingsPath, SeedSettingsPath);
         }
 
-        public void CopyFrom(TraySettings other)
+        public void CopyFrom(AppSettings other)
         {
             MenuLanguage = other.MenuLanguage;
             DisplayLanguage = other.DisplayLanguage;
@@ -193,7 +192,7 @@ namespace Headroom
 
         public void ResetToDefaults()
         {
-            CopyFrom(new TraySettings());
+            CopyFrom(new AppSettings());
         }
 
         public void Save()

@@ -19,7 +19,7 @@ namespace Headroom
         static void TestNormalAndBoostIntervals()
         {
             var now = new DateTime(2026, 5, 22, 10, 0, 0);
-            var settings = new TraySettings();
+            var settings = new AppSettings();
             var svc = Service("Codex", 25, 40);
 
             svc.LastRefresh = now.AddMinutes(-14);
@@ -43,7 +43,7 @@ namespace Headroom
         static void TestNearResetIntervals()
         {
             var now = new DateTime(2026, 5, 22, 10, 0, 0);
-            var settings = new TraySettings();
+            var settings = new AppSettings();
             var svc = Service("Claude", 100, 40);
 
             svc.Data.FiveHourReset = "2026/5/22 10:08";
@@ -71,7 +71,7 @@ namespace Headroom
         static void TestRateLimitDecisions()
         {
             var now = new DateTime(2026, 5, 22, 10, 0, 0);
-            var settings = new TraySettings();
+            var settings = new AppSettings();
             var svc = Service("Codex", 25, 40);
 
             svc.RateLimitedUntil = now.AddMinutes(5);

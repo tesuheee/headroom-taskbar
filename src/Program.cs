@@ -12,8 +12,8 @@ namespace Headroom
         {
             HeadroomOptions.Configure(Environment.GetCommandLineArgs());
             string mutexName = HeadroomOptions.FixtureMode
-                ? @"Local\HeadroomTray.Fixture"
-                : @"Local\HeadroomTray.Instance";
+                ? @"Local\HeadroomTaskbar.Fixture"
+                : @"Local\HeadroomTaskbar.Instance";
 
             bool createdNew;
             using (new Mutex(true, mutexName, out createdNew))
@@ -22,7 +22,8 @@ namespace Headroom
                 Application.EnableVisualStyles();
                 Application.SetCompatibleTextRenderingDefault(false);
                 SynchronizationContext.SetSynchronizationContext(new WindowsFormsSynchronizationContext());
-                Application.Run(new TrayContext());
+                if (!HeadroomOptions.FixtureMode) Autostart.MigrateLegacyEntry();
+                Application.Run(new TaskbarContext());
             }
         }
     }

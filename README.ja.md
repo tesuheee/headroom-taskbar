@@ -1,8 +1,8 @@
 [English](README.md) · [**日本語**]
 
-# Headroom Tray — Claude Code & Codex の使用量をタスクバーに表示
+# Headroom Taskbar — Claude Code & Codex の使用量をタスクバーに表示
 
-Headroom Tray は、Claude Code と Codex の残量を Windows 11 のタスクバーの中に常時表示します。独立したウィンドウはなく、確認も設定もタスクバーから行います。デスクトップウィジェット版の [Headroom](https://github.com/tesuheee/headroom-ai-usage-monitor) から派生したアプリです。
+Headroom Taskbar は、Claude Code と Codex の残量を Windows 11 のタスクバーの中に常時表示します。独立したウィンドウはなく、確認も設定もタスクバーから行います。デスクトップウィジェット版の [Headroom](https://github.com/tesuheee/headroom-ai-usage-monitor) から派生したアプリです。
 
 ## 表示の見方
 
@@ -45,8 +45,8 @@ Headroom Tray は、Claude Code と Codex の残量を Windows 11 のタスク�
 ## データの保存先
 
 - 認証情報: `%USERPROFILE%\.claude\.credentials.json` と `%USERPROFILE%\.codex\auth.json`（各 CLI と共用）
-- 設定: `%LOCALAPPDATA%\HeadroomTray\settings.json`。初回起動時に Headroom の設定があれば、その値を引き継ぎます
-- ログ: `%USERPROFILE%\.headroom-tray`
+- 設定: `%LOCALAPPDATA%\HeadroomTaskbar\settings.json`。初回起動時に、バージョン 1.0.0（`HeadroomTray`）または Headroom の設定があれば、その値を引き継ぎます
+- ログ: `%USERPROFILE%\.headroom-taskbar`
 
 Headroom と同時に起動できます。その場合、使用量 API への問い合わせはそれぞれが行います。
 
@@ -59,10 +59,10 @@ Headroom と同時に起動できます。その場合、使用量 API への問
 .\tests\run-tests.ps1
 ```
 
-`bin\HeadroomTray.exe` ができます。バージョンは `VERSION` ファイルで決まります。`.\build.ps1 -Version 1.0.0` で `releases\` に配布用 zip を作ります。`v` + `VERSION` のタグを push すると GitHub Release が公開されます。
+`bin\HeadroomTaskbar.exe` ができます。バージョンは `VERSION` ファイルで決まります。`.\build.ps1 -Version 1.0.0` で `releases\` に配布用 zip を作ります。`v` + `VERSION` のタグを push すると GitHub Release が公開されます。
 
 API を呼ばずに表示を確認する場合は、[フィクスチャ](docs/fixtures/README.md)を指定して起動します。
 
 ```powershell
-.\bin\HeadroomTray.exe --fixture .\docs\fixtures\03-weekly-exhausted
+.\bin\HeadroomTaskbar.exe --fixture .\docs\fixtures\03-weekly-exhausted
 ```

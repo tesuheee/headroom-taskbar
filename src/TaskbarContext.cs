@@ -10,7 +10,7 @@ using System.Windows.Forms;
 
 namespace Headroom
 {
-    sealed class TrayContext : ApplicationContext
+    sealed class TaskbarContext : ApplicationContext
     {
         sealed class ServiceIcon
         {
@@ -19,7 +19,7 @@ namespace Headroom
             public string RenderedKey;
         }
 
-        readonly TraySettings settings = TraySettings.Load();
+        readonly AppSettings settings = AppSettings.Load();
         readonly UsageMonitor monitor;
         readonly ContextMenuStrip menu = new ContextMenuStrip();
         readonly MenuRenderer menuRenderer = new MenuRenderer();
@@ -31,7 +31,7 @@ namespace Headroom
         bool menuOpenOnPress;
         Font headerFont;
 
-        public TrayContext()
+        public TaskbarContext()
         {
             monitor = new UsageMonitor(settings);
             monitor.Changed += UpdateDisplay;
@@ -127,13 +127,13 @@ namespace Headroom
             var icon = icons.FirstOrDefault(i => i.Notify.Visible) ?? icons[0];
             balloonIcon = icon;
             UpdateDisplay();
-            icon.Notify.ShowBalloonTip(10000, "Headroom Tray", message, ToolTipIcon.Warning);
+            icon.Notify.ShowBalloonTip(10000, "Headroom Taskbar", message, ToolTipIcon.Warning);
         }
 
         async void Run(Func<Task> action)
         {
             try { await action(); }
-            catch (Exception ex) { DebugLog.Write("tray-error.txt", ex.ToString()); }
+            catch (Exception ex) { DebugLog.Write("app-error.txt", ex.ToString()); }
         }
 
         void BuildMenu()
@@ -158,8 +158,8 @@ namespace Headroom
             menu.Items.Add(new ToolStripSeparator());
             menu.Items.Add(Check(T("Windows の起動時に開始", "Start with Windows"), Autostart.Enabled, () => Autostart.Enabled = !Autostart.Enabled));
             menu.Items.Add(LanguageMenu(T("メニューの言語 (Language)", "Menu language"), settings.MenuLanguage, v => settings.MenuLanguage = v));
-            menu.Items.Add(Submenu("Headroom Tray " + AppInfo.DisplayVersion,
-                Item(T("設定ファイルの場所を開く", "Reveal settings file"), () => Process.Start("explorer.exe", "/select,\"" + TraySettings.SettingsPath + "\"")),
+            menu.Items.Add(Submenu("Headroom Taskbar " + AppInfo.DisplayVersion,
+                Item(T("設定ファイルの場所を開く", "Reveal settings file"), () => Process.Start("explorer.exe", "/select,\"" + AppSettings.SettingsPath + "\"")),
                 Item(T("ログフォルダを開く", "Open logs folder"), OpenLogs),
                 Item(T("設定を初期値に戻す", "Reset settings to defaults"), () => { ResetSettings(); })));
             menu.Items.Add(Item(T("終了", "Exit"), ExitThread));
@@ -330,7 +330,7 @@ namespace Headroom
                 try { action(); }
                 catch (Exception ex)
                 {
-                    DebugLog.Write("tray-error.txt", ex.ToString());
+                    DebugLog.Write("app-error.txt", ex.ToString());
                     ShowProblem(ex.Message);
                 }
             };

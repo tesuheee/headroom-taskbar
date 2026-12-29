@@ -25,7 +25,7 @@ namespace Headroom
 
         static void TestIconShowsFiveHourAndWeekly()
         {
-            var view = UsagePresenter.Icon(Service(28, 55), new TraySettings());
+            var view = UsagePresenter.Icon(Service(28, 55), new AppSettings());
             Equal("72", view.Text, "remaining text");
             Equal(UsageLevel.Normal, view.TextLevel, "5h level");
             Equal(45, view.BarPercent, "weekly bar");
@@ -34,7 +34,7 @@ namespace Headroom
 
         static void TestIconShowsUsed()
         {
-            var view = UsagePresenter.Icon(Service(80, 10), new TraySettings { ClaudeShowUsed = true });
+            var view = UsagePresenter.Icon(Service(80, 10), new AppSettings { ClaudeShowUsed = true });
             Equal("80", view.Text, "used text");
             Equal(UsageLevel.Critical, view.TextLevel, "used level follows remaining");
             Equal(10, view.BarPercent, "used bar");
@@ -42,14 +42,14 @@ namespace Headroom
 
         static void TestExhaustedWeekWins()
         {
-            var view = UsagePresenter.Icon(Service(0, 100), new TraySettings());
+            var view = UsagePresenter.Icon(Service(0, 100), new AppSettings());
             Equal("0", view.Text, "exhausted week text");
             Equal(UsageLevel.Critical, view.TextLevel, "exhausted week level");
         }
 
         static void TestWeeklyOnlyPlan()
         {
-            var view = UsagePresenter.Icon(Service(null, 40), new TraySettings());
+            var view = UsagePresenter.Icon(Service(null, 40), new AppSettings());
             Equal("60", view.Text, "weekly only text");
         }
 
@@ -57,23 +57,23 @@ namespace Headroom
         {
             var service = Service(null, null);
             service.Status = "login_required";
-            Equal("!", UsagePresenter.Icon(service, new TraySettings()).Text, "login mark");
+            Equal("!", UsagePresenter.Icon(service, new AppSettings()).Text, "login mark");
             service.Status = "starting";
-            Equal("–", UsagePresenter.Icon(service, new TraySettings()).Text, "no value mark");
+            Equal("–", UsagePresenter.Icon(service, new AppSettings()).Text, "no value mark");
         }
 
         static void TestStaleValuesAreInactive()
         {
             var service = Service(28, 40);
             service.Status = "fetch_error";
-            var view = UsagePresenter.Icon(service, new TraySettings());
+            var view = UsagePresenter.Icon(service, new AppSettings());
             Equal("72", view.Text, "stale text");
             Equal(UsageLevel.Inactive, view.TextLevel, "stale level");
         }
 
         static void TestLevelBoundaries()
         {
-            var settings = new TraySettings();
+            var settings = new AppSettings();
             Equal(UsageLevel.Normal, UsagePresenter.Level(51, settings), "above warning");
             Equal(UsageLevel.Warning, UsagePresenter.Level(50, settings), "at warning");
             Equal(UsageLevel.Critical, UsagePresenter.Level(30, settings), "at critical");
@@ -100,7 +100,7 @@ namespace Headroom
                         service.Status = status;
                         service.Data.FiveHourReset = "2026/5/23 10:59";
                         service.Data.WeeklyReset = "2026/5/28 23:59";
-                        var settings = new TraySettings { MenuLanguage = language, FiveHourResetMode = mode, WeeklyResetMode = mode };
+                        var settings = new AppSettings { MenuLanguage = language, FiveHourResetMode = mode, WeeklyResetMode = mode };
                         string text = UsagePresenter.Tooltip(service, settings, Now);
                         if (text.Length > 63 || text.EndsWith("…"))
                             throw new InvalidOperationException("tooltip does not fit: " + text);
@@ -112,7 +112,7 @@ namespace Headroom
             var service = Service(28, 55);
             service.Data.FiveHourReset = "2026/5/22 15:53";
             service.Data.WeeklyReset = "2026/5/26 13:00";
-            var card = UsagePresenter.Card(service, new TraySettings { MenuLanguage = "en", DisplayLanguage = "ja" }, Now);
+            var card = UsagePresenter.Card(service, new AppSettings { MenuLanguage = "en", DisplayLanguage = "ja" }, Now);
             Equal(2, card.Rows.Length, "card rows");
             Equal(72, card.Rows[0].Percent, "card 5h");
             Equal("3時間53分", card.Rows[0].Reset, "card countdown");
@@ -121,13 +121,13 @@ namespace Headroom
             Equal(service.Name, card.Name, "card service");
 
             service.Status = "fetch_error";
-            Equal(UsageLevel.Inactive, UsagePresenter.Card(service, new TraySettings(), Now).Rows[0].Level, "stale card");
-            Equal(1, UsagePresenter.Card(Service(null, 40), new TraySettings(), Now).Rows.Length, "weekly only card");
+            Equal(UsageLevel.Inactive, UsagePresenter.Card(service, new AppSettings(), Now).Rows[0].Level, "stale card");
+            Equal(1, UsagePresenter.Card(Service(null, 40), new AppSettings(), Now).Rows.Length, "weekly only card");
         }
 
         static void TestCardExhausted()
         {
-            var card = UsagePresenter.Card(Service(20, 100), new TraySettings(), Now);
+            var card = UsagePresenter.Card(Service(20, 100), new AppSettings(), Now);
             Equal(UsageLevel.Inactive, card.Rows[0].Level, "blocked 5h row");
             Equal(UsageLevel.Critical, card.Rows[1].Level, "exhausted weekly row");
         }
@@ -136,7 +136,7 @@ namespace Headroom
         {
             var service = Service(28, 55);
             service.Status = "login_required";
-            var card = UsagePresenter.Card(service, new TraySettings { MenuLanguage = "en", DisplayLanguage = "ja" }, Now);
+            var card = UsagePresenter.Card(service, new AppSettings { MenuLanguage = "en", DisplayLanguage = "ja" }, Now);
             Equal(0, card.Rows.Length, "login card rows");
             Equal("ログインが必要です", card.Message, "login card message");
         }

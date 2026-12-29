@@ -19,7 +19,7 @@ namespace Headroom
 
         static readonly HttpClient httpClient;
 
-        readonly TraySettings settings;
+        readonly AppSettings settings;
         readonly SynchronizationContext ui;
         readonly System.Windows.Forms.Timer schedulerTimer = new System.Windows.Forms.Timer();
         readonly List<FileSystemWatcher> watchers = new List<FileSystemWatcher>();
@@ -37,7 +37,7 @@ namespace Headroom
             httpClient = new HttpClient { Timeout = TimeSpan.FromSeconds(30) };
         }
 
-        public UsageMonitor(TraySettings settings)
+        public UsageMonitor(AppSettings settings)
         {
             this.settings = settings;
             ui = SynchronizationContext.Current;
@@ -271,12 +271,12 @@ namespace Headroom
 
         void StartCliLogin(ServiceState service)
         {
-            string title = T("Headroom Tray: 認証後このウィンドウを閉じてOK", "Headroom Tray: close this window after sign-in");
+            string title = T("Headroom Taskbar: 認証後このウィンドウを閉じてOK", "Headroom Taskbar: close this window after sign-in");
             string banner = service == Claude
-                ? T("[Headroom Tray] /login と入力して認証してください。完了したらこのウィンドウは閉じてOKです。",
-                    "[Headroom Tray] Type /login below to sign in. You can close this window once login completes.")
-                : T("[Headroom Tray] ブラウザで認証してください。完了したらこのウィンドウは閉じてOKです。",
-                    "[Headroom Tray] A browser will open for sign-in. You can close this window once login completes.");
+                ? T("[Headroom Taskbar] /login と入力して認証してください。完了したらこのウィンドウは閉じてOKです。",
+                    "[Headroom Taskbar] Type /login below to sign in. You can close this window once login completes.")
+                : T("[Headroom Taskbar] ブラウザで認証してください。完了したらこのウィンドウは閉じてOKです。",
+                    "[Headroom Taskbar] A browser will open for sign-in. You can close this window once login completes.");
             try
             {
                 CliLoginLauncher.Start(service.Name, title, banner);
