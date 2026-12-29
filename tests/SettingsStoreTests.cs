@@ -59,6 +59,7 @@ namespace Headroom
             True(!settings.ShowInTaskbar, "show in taskbar");
             True(!settings.ShowCodex, "show codex");
             True(settings.ShowClaude, "show claude");
+            True(!settings.ShowMuse, "muse is hidden by default");
             Equal("auto", settings.CodexLoginMethod, "codex login");
             Equal("cli", settings.ClaudeLoginMethod, "claude login");
             Equal("time", settings.FiveHourResetMode, "5h reset mode");
@@ -67,11 +68,16 @@ namespace Headroom
             Equal(25, settings.CriticalRemainingPercent, "critical threshold");
 
             settings.DisplayLanguage = "en";
+            settings.SetShown("Muse", true);
+            settings.SetShowsUsed("Muse", true);
             settings.NormalIntervalMinutes = 77;
             SettingsStore.Save(path, settings);
             var saved = SettingsStore.Load(path, null);
             Equal("ja", saved.MenuLanguage, "saved menu language");
             Equal("en", saved.DisplayLanguage, "saved display language");
+            True(saved.IsShown("Muse"), "saved show muse");
+            True(saved.ShowsUsed("Muse"), "saved muse value");
+            True(!saved.IsShown("Codex"), "codex unchanged");
             Equal(77, saved.NormalIntervalMinutes, "saved interval");
         }
 

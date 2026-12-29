@@ -6,7 +6,7 @@ Headroom Taskbar は、Claude Code と Codex の残量を Windows 11 のタス�
 
 ## 表示の見方
 
-通知領域の左に、Claude と Codex を並べて表示します。Claude のロゴと青い線が Claude Code、OpenAI のロゴと緑の線が Codex です。文字の色は、タスクバーの明るさ（ライト / ダーク）に合わせて変わります。
+通知領域の左に、Claude と Codex を並べて表示します。Claude のロゴと青い線が Claude Code、OpenAI のロゴと緑の線が Codex です。Muse（紫の線）も追加できます（後述）。文字の色は、タスクバーの明るさ（ライト / ダーク）に合わせて変わります。
 
 | 表示 | 意味 |
 |---|---|
@@ -29,12 +29,20 @@ Headroom Taskbar は、Claude Code と Codex の残量を Windows 11 のタス�
 
 メニューの `表示 > 通知領域のアイコンに表示` で切り替えられます。Windows 10 では常にこの形です。数字は5時間枠、下のバーは週間枠の残量で、`!` はログインが必要、`–` はデータなしを表します。
 
+## Muse
+
+`表示 > Muse を表示` で、Meta のパーソナルエージェント [muse.ai](https://muse.ai) の週間枠を追加できます。`ログイン…` を選び、開いたウィンドウの muse.ai でサインインしてください。使用量を読み取れるとウィンドウは自動で閉じます。サインインの状態はこのアプリ専用のブラウザプロファイルに保存され、アプリがパスワードや Cookie を読み取ることはありません。`ログアウト` でプロファイルの内容を消去します。
+
+Muse には5時間枠と公式の使用量 API がありません。サイトの設定画面が使う値を読み取るため、muse.ai の変更で取得できなくなることがあります。更新は最短5分間隔です。Windows 11 に標準で入っている [WebView2 ランタイム](https://developer.microsoft.com/microsoft-edge/webview2/)が必要です。
+
+このアプリは非公式で、Anthropic、OpenAI、Meta とは関係ありません。ロゴは各社の商標です。
+
 ## メニュー
 
 - **今すぐ更新** / **ブースト**（一定時間だけ高頻度で更新）
 - **表示**: 表示する場所、表示するサービス、表示の言語、残量 / 使用量、リセットの残り時間 / 時刻
 - **更新間隔**、**警告する残量**
-- **Claude / Codex アカウント**: ログイン、ログアウト、ログイン方法（ブラウザOAuth / CLI / 自動）
+- **Claude / Codex / Muse アカウント**: ログイン、ログアウト。Claude と Codex はログイン方法（ブラウザOAuth / CLI / 自動）も選択
 - **Windows の起動時に開始**
 - **メニューの言語**: 表示の言語とは別に設定できます
 
@@ -46,13 +54,14 @@ Headroom Taskbar は、Claude Code と Codex の残量を Windows 11 のタス�
 
 - 認証情報: `%USERPROFILE%\.claude\.credentials.json` と `%USERPROFILE%\.codex\auth.json`（各 CLI と共用）
 - 設定: `%LOCALAPPDATA%\HeadroomTaskbar\settings.json`。初回起動時に、バージョン 1.0.0（`HeadroomTray`）または Headroom の設定があれば、その値を引き継ぎます
+- Muse のサインイン状態: `%LOCALAPPDATA%\HeadroomTaskbar\muse-browser`
 - ログ: `%USERPROFILE%\.headroom-taskbar`
 
 Headroom と同時に起動できます。その場合、使用量 API への問い合わせはそれぞれが行います。
 
 ## ビルドとテスト
 
-.NET Framework 4.8 Developer Pack が必要です。
+.NET Framework 4.8 Developer Pack が必要です。初回のビルドで、WebView2 SDK を nuget.org から `packages\` に取得します。
 
 ```powershell
 .\build.ps1

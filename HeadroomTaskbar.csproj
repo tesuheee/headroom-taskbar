@@ -17,6 +17,10 @@
     <OutputPath>bin\</OutputPath>
   </PropertyGroup>
   <ItemGroup>
+    <Reference Include="Microsoft.Web.WebView2.Core">
+      <HintPath>$(WebView2Dir)\lib\net462\Microsoft.Web.WebView2.Core.dll</HintPath>
+      <Private>false</Private>
+    </Reference>
     <Reference Include="System" />
     <Reference Include="System.Core" />
     <Reference Include="System.Drawing" />
@@ -30,6 +34,17 @@
   <ItemGroup>
     <Compile Include="src\*.cs" />
     <Compile Include="$(HeadroomVersionInfoFile)" Condition="'$(HeadroomVersionInfoFile)' != ''" />
+  </ItemGroup>
+  <ItemGroup>
+    <EmbeddedResource Include="$(WebView2Dir)\lib\net462\Microsoft.Web.WebView2.Core.dll">
+      <LogicalName>Microsoft.Web.WebView2.Core.dll</LogicalName>
+    </EmbeddedResource>
+    <EmbeddedResource Include="$(WebView2Dir)\runtimes\win-x64\native\WebView2Loader.dll">
+      <LogicalName>WebView2Loader.dll</LogicalName>
+    </EmbeddedResource>
+    <EmbeddedResource Include="src\muse-usage.js">
+      <LogicalName>muse-usage.js</LogicalName>
+    </EmbeddedResource>
   </ItemGroup>
   <Import Project="$(MSBuildToolsPath)\Microsoft.CSharp.targets" />
 </Project>

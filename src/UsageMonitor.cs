@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Drawing;
 using System.IO;
+using System.Linq;
 using System.Net;
 using System.Net.Http;
 using System.Text.RegularExpressions;
@@ -17,6 +18,8 @@ namespace Headroom
         const string ClaudeUrl = "https://claude.ai/settings/usage";
         const string CodexUrl = "https://chatgpt.com/codex/cloud/settings/analytics#usage";
 
+        const string MuseUrl = "https://muse.ai/";
+
         static readonly HttpClient httpClient;
 
         readonly AppSettings settings;
@@ -27,6 +30,9 @@ namespace Headroom
 
         public readonly ServiceState Claude = new ServiceState("Claude", ClaudeUrl, Color.FromArgb(45, 132, 235));
         public readonly ServiceState Codex = new ServiceState("Codex", CodexUrl, Color.FromArgb(26, 177, 92));
+        // Each refresh starts a browser, so Muse has its own lower limit for the interval.
+        public readonly ServiceState Muse = new ServiceState("Muse", MuseUrl, Color.FromArgb(139, 98, 240)) { MinimumInterval = TimeSpan.FromMinutes(5) };
+        public readonly ServiceState[] Services;
 
         public event Action Changed;
         public event Action<string> Problem;
@@ -41,8 +47,9 @@ namespace Headroom
         {
             this.settings = settings;
             ui = SynchronizationContext.Current;
-            if (settings.ClaudeLoggedOut) MarkLoggedOut(Claude);
-            if (settings.CodexLoggedOut) MarkLoggedOut(Codex);
+            Services = new[] { Claude, Codex, Muse };
+            foreach (var service in Services)
+                if (settings.IsLoggedOut(service.Name)) MarkLoggedOut(service);
             schedulerTimer.Tick += async (s, e) => await RunScheduledRefreshAsync();
         }
 
@@ -72,22 +79,19 @@ namespace Headroom
                 Watch(Path.GetDirectoryName(ClaudeCredentialPath), Path.GetFileName(ClaudeCredentialPath), "Claude", () => OnCredentialChangedAsync(Claude));
                 Watch(Path.GetDirectoryName(CodexCredentialPath), Path.GetFileName(CodexCredentialPath), "Codex", () => OnCredentialChangedAsync(Codex));
             }
-            schedulerTimer.Interval = RefreshPolicy.SchedulerIntervalMs(settings, Claude, Codex, DateTime.Now);
+            schedulerTimer.Interval = RefreshPolicy.SchedulerIntervalMs;
             schedulerTimer.Start();
             await RefreshAllAsync();
         }
 
         public bool IsShown(ServiceState service)
         {
-            return service == Claude ? settings.ShowClaude : settings.ShowCodex;
+            return settings.IsShown(service.Name);
         }
 
         public async Task RefreshAllAsync()
         {
-            var tasks = new List<Task>();
-            if (settings.ShowClaude) tasks.Add(RefreshAsync(Claude));
-            if (settings.ShowCodex) tasks.Add(RefreshAsync(Codex));
-            await Task.WhenAll(tasks);
+            await Task.WhenAll(Services.Where(IsShown).Select(RefreshAsync).ToList());
         }
 
         public async Task RefreshAsync(ServiceState service)
@@ -120,7 +124,9 @@ namespace Headroom
 
                 UsageFetchResult result = service == Claude
                     ? await ClaudeUsageClient.FetchAsync(httpClient, ClaudeCredentialPath)
-                    : await CodexUsageClient.FetchAsync(httpClient, CodexCredentialPath);
+                    : service == Muse
+                        ? await MuseUsageClient.FetchAsync()
+                        : await CodexUsageClient.FetchAsync(httpClient, CodexCredentialPath);
                 if (result.CredentialRefreshed) lastNotify[service.Name] = DateTime.Now;
                 // A logout during the request wins over its response.
                 if (!service.ManuallyLoggedOut) ApplyFetchResult(service, result);
@@ -140,8 +146,7 @@ namespace Headroom
 
         async Task RunScheduledRefreshAsync()
         {
-            if (settings.ShowClaude) await RefreshIfDueAsync(Claude);
-            if (settings.ShowCodex) await RefreshIfDueAsync(Codex);
+            await Task.WhenAll(Services.Where(IsShown).Select(RefreshIfDueAsync).ToList());
             // Countdown texts depend on the clock, so notify even without a fetch.
             RaiseChanged();
         }
@@ -187,7 +192,9 @@ namespace Headroom
                 if (Regex.IsMatch(json, "\"status\"\\s*:\\s*\"login_required\"", RegexOptions.IgnoreCase))
                     service.Data = EmptyData(service, "login_required");
                 else
-                    service.Data = service == Claude ? UsageParsers.ParseClaudeApi(json) : UsageParsers.ParseCodexApi(json);
+                    service.Data = service == Claude ? UsageParsers.ParseClaudeApi(json)
+                        : service == Muse ? UsageParsers.ParseMuse(json)
+                        : UsageParsers.ParseCodexApi(json);
             }
             service.Status = service.Data.Status;
             service.LastRefresh = DateTime.Now;
@@ -195,7 +202,7 @@ namespace Headroom
 
         public bool BoostActive
         {
-            get { return (settings.ShowClaude && Claude.BoostActive) || (settings.ShowCodex && Codex.BoostActive); }
+            get { return Services.Any(s => IsShown(s) && s.BoostActive); }
         }
 
         public async Task ToggleBoostAsync()
@@ -204,8 +211,7 @@ namespace Headroom
             DateTime? until = activate
                 ? DateTime.Now.AddMinutes(Math.Max(1, settings.BoostDurationMinutes))
                 : (DateTime?)null;
-            Claude.BoostUntil = until;
-            Codex.BoostUntil = until;
+            foreach (var service in Services) service.BoostUntil = until;
             RaiseChanged();
             if (activate) await RefreshAllAsync();
         }
@@ -216,7 +222,7 @@ namespace Headroom
             SetLoggedOut(service, false);
 
             string cliName = service == Claude ? "claude" : "codex";
-            string method = service == Claude ? settings.ClaudeLoginMethod : settings.CodexLoginMethod;
+            string method = service == Claude ? settings.ClaudeLoginMethod : service == Codex ? settings.CodexLoginMethod : "browser";
             bool cliRequired = method == "cli";
             if (cliRequired || method == "auto")
             {
@@ -244,11 +250,13 @@ namespace Headroom
             {
                 ok = service == Claude
                     ? await ClaudeBrowserLoginFlow.StartAsync(httpClient, ClaudeCredentialPath)
-                    : await CodexBrowserLoginFlow.StartAsync(httpClient, CodexCredentialPath);
+                    : service == Muse
+                        ? await MuseUsageClient.LoginAsync(T("Muse にログイン - Headroom Taskbar", "Log in to Muse - Headroom Taskbar"))
+                        : await CodexBrowserLoginFlow.StartAsync(httpClient, CodexCredentialPath);
             }
             catch (Exception ex)
             {
-                DebugLog.Write(cliName + "-pkce-error.txt", ex.ToString());
+                DebugLog.Write(service.Name.ToLowerInvariant() + "-login-error.txt", ex.ToString());
             }
             finally
             {
@@ -308,11 +316,12 @@ namespace Headroom
             return false;
         }
 
-        public void Logout(ServiceState service)
+        public async Task LogoutAsync(ServiceState service)
         {
             SetLoggedOut(service, true);
             MarkLoggedOut(service);
             RaiseChanged();
+            if (service == Muse) await MuseUsageClient.LogoutAsync();
         }
 
         static void MarkLoggedOut(ServiceState service)
@@ -327,8 +336,7 @@ namespace Headroom
         void SetLoggedOut(ServiceState service, bool value)
         {
             service.ManuallyLoggedOut = value;
-            if (service == Claude) settings.ClaudeLoggedOut = value;
-            else settings.CodexLoggedOut = value;
+            settings.SetLoggedOut(service.Name, value);
             settings.Save();
         }
 

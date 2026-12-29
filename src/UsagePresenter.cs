@@ -53,7 +53,7 @@ namespace Headroom
 
         public static bool ShowUsed(ServiceState service, AppSettings settings)
         {
-            return service.Name == "Claude" ? settings.ClaudeShowUsed : settings.CodexShowUsed;
+            return settings.ShowsUsed(service.Name);
         }
 
         public static IconView Icon(ServiceState service, AppSettings settings)

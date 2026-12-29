@@ -45,9 +45,8 @@ namespace Headroom
             menuRenderer.Attach(menu);
             menu.Opening += (s, e) => { BuildMenu(); e.Cancel = false; };
 
-            // Windows remembers icon placement by creation order, so both icons always exist.
-            AddIcon(monitor.Claude);
-            AddIcon(monitor.Codex);
+            // Windows remembers icon placement by creation order, so every service always has its icon.
+            foreach (var service in monitor.Services) AddIcon(service);
             UpdateDisplay();
             Run(monitor.StartAsync);
         }
@@ -144,7 +143,7 @@ namespace Headroom
             foreach (var item in old) item.Dispose();
             if (headerFont == null) headerFont = new Font(menu.Font, FontStyle.Bold);
 
-            foreach (var service in new[] { monitor.Claude, monitor.Codex })
+            foreach (var service in monitor.Services)
                 if (monitor.IsShown(service)) AddServiceSection(service);
 
             menu.Items.Add(Item(T("今すぐ更新", "Refresh now"), () => Run(monitor.RefreshAllAsync)));
@@ -153,8 +152,8 @@ namespace Headroom
             menu.Items.Add(DisplayMenu());
             menu.Items.Add(RefreshMenu());
             menu.Items.Add(ThresholdMenu());
-            menu.Items.Add(AccountMenu(monitor.Claude));
-            menu.Items.Add(AccountMenu(monitor.Codex));
+            foreach (var service in monitor.Services)
+                if (monitor.IsShown(service)) menu.Items.Add(AccountMenu(service));
             menu.Items.Add(new ToolStripSeparator());
             menu.Items.Add(Check(T("Windows の起動時に開始", "Start with Windows"), Autostart.Enabled, () => Autostart.Enabled = !Autostart.Enabled));
             menu.Items.Add(LanguageMenu(T("メニューの言語 (Language)", "Menu language"), settings.MenuLanguage, v => settings.MenuLanguage = v));
@@ -189,6 +188,8 @@ namespace Headroom
                     showUsed, service.Data.FiveHourReset, settings.FiveHourResetMode);
                 AddUsageRow(service, T("1週間", "1W"), service.Data.WeeklyDisplayPercent(showUsed), service.Data.WeeklyRemainingPercent(),
                     showUsed, service.Data.WeeklyReset, settings.WeeklyResetMode);
+                if (!string.IsNullOrEmpty(service.Data.TokensLeft))
+                    menu.Items.Add(new ToolStripMenuItem(T("残り ", "") + service.Data.TokensLeft + T(" トークン", " tokens left")) { Enabled = false, Padding = ItemPadding });
                 if (status.Length > 0) menu.Items.Add(new ToolStripMenuItem(status) { Enabled = false, Padding = ItemPadding });
             }
             menu.Items.Add(new ToolStripSeparator());
@@ -208,7 +209,7 @@ namespace Headroom
         {
             string text = T("ブースト（" + settings.BoostDurationMinutes + "分間、" + settings.BoostIntervalMinutes + "分ごとに更新）",
                 "Boost (every " + settings.BoostIntervalMinutes + " min for " + settings.BoostDurationMinutes + " min)");
-            DateTime? until = monitor.Claude.BoostUntil ?? monitor.Codex.BoostUntil;
+            DateTime? until = monitor.Claude.BoostUntil;
             if (monitor.BoostActive && until.HasValue)
                 text += T(" " + until.Value.ToString("H:mm") + " まで", " until " + until.Value.ToString("H:mm"));
             return text;
@@ -219,30 +220,47 @@ namespace Headroom
             bool relative5 = settings.FiveHourResetMode == "relative";
             bool relativeW = settings.WeeklyResetMode == "relative";
             // At least one service has to stay visible, since its display is the only way to reach the menu.
-            var claude = Setting(T("Claude を表示", "Show Claude"), settings.ShowClaude, () => settings.ShowClaude = !settings.ShowClaude);
-            claude.Enabled = !settings.ShowClaude || settings.ShowCodex;
-            var codex = Setting(T("Codex を表示", "Show Codex"), settings.ShowCodex, () => settings.ShowCodex = !settings.ShowCodex);
-            codex.Enabled = !settings.ShowCodex || settings.ShowClaude;
-            return Submenu(T("表示", "Display"),
+            bool onlyOne = monitor.Services.Count(monitor.IsShown) == 1;
+            var items = new List<ToolStripItem>
+            {
                 Setting(T("タスクバーに表示", "Show in the taskbar"), settings.ShowInTaskbar, () => settings.ShowInTaskbar = true),
                 Setting(T("通知領域のアイコンに表示", "Show as notification icons"), !settings.ShowInTaskbar, () => settings.ShowInTaskbar = false),
                 new ToolStripSeparator(),
-                claude,
-                codex,
-                new ToolStripSeparator(),
-                LanguageMenu(T("表示の言語", "Display language"), settings.DisplayLanguage, v => settings.DisplayLanguage = v),
-                Submenu(T("Claude の数値", "Claude value"),
-                    Setting(T("残量", "Remaining"), !settings.ClaudeShowUsed, () => settings.ClaudeShowUsed = false),
-                    Setting(T("使用量", "Used"), settings.ClaudeShowUsed, () => settings.ClaudeShowUsed = true)),
-                Submenu(T("Codex の数値", "Codex value"),
-                    Setting(T("残量", "Remaining"), !settings.CodexShowUsed, () => settings.CodexShowUsed = false),
-                    Setting(T("使用量", "Used"), settings.CodexShowUsed, () => settings.CodexShowUsed = true)),
-                Submenu(T("5時間枠のリセット", "5h reset"),
+            };
+            foreach (var service in monitor.Services)
+            {
+                var item = ShowServiceItem(service);
+                item.Enabled = !monitor.IsShown(service) || !onlyOne;
+                items.Add(item);
+            }
+            items.Add(new ToolStripSeparator());
+            items.Add(LanguageMenu(T("表示の言語", "Display language"), settings.DisplayLanguage, v => settings.DisplayLanguage = v));
+            foreach (var service in monitor.Services.Where(monitor.IsShown)) items.Add(ValueMenu(service.Name));
+            items.Add(Submenu(T("5時間枠のリセット", "5h reset"),
                     Setting(T("残り時間", "Time left"), relative5, () => settings.FiveHourResetMode = "relative"),
-                    Setting(T("時刻", "Clock time"), !relative5, () => settings.FiveHourResetMode = "time")),
-                Submenu(T("週間枠のリセット", "Weekly reset"),
+                    Setting(T("時刻", "Clock time"), !relative5, () => settings.FiveHourResetMode = "time")));
+            items.Add(Submenu(T("週間枠のリセット", "Weekly reset"),
                     Setting(T("残り時間", "Time left"), relativeW, () => settings.WeeklyResetMode = "relative"),
                     Setting(T("時刻", "Clock time"), !relativeW, () => settings.WeeklyResetMode = "time")));
+            return Submenu(T("表示", "Display"), items.ToArray());
+        }
+
+        ToolStripMenuItem ShowServiceItem(ServiceState service)
+        {
+            bool shown = monitor.IsShown(service);
+            return Setting(T(service.Name + " を表示", "Show " + service.Name), shown, () =>
+            {
+                settings.SetShown(service.Name, !shown);
+                if (!shown) Run(() => monitor.RefreshAsync(service));
+            });
+        }
+
+        ToolStripMenuItem ValueMenu(string service)
+        {
+            bool used = settings.ShowsUsed(service);
+            return Submenu(T(service + " の数値", service + " value"),
+                Setting(T("残量", "Remaining"), !used, () => settings.SetShowsUsed(service, false)),
+                Setting(T("使用量", "Used"), used, () => settings.SetShowsUsed(service, true)));
         }
 
         ToolStripMenuItem LanguageMenu(string text, string current, Action<string> apply)
@@ -291,8 +309,10 @@ namespace Headroom
             }
             else
             {
-                account = Item(T("ログアウト（このアプリのみ）", "Log out (this app only)"), () => monitor.Logout(service));
+                account = Item(T("ログアウト（このアプリのみ）", "Log out (this app only)"), () => Run(() => monitor.LogoutAsync(service)));
             }
+            // Muse has a single way to sign in.
+            if (service == monitor.Muse) return Submenu(T("Muse アカウント", "Muse account"), account);
             return Submenu(T(service.Name + " アカウント", service.Name + " account"),
                 account,
                 Submenu(T("ログイン方法", "Login method"),
@@ -305,11 +325,13 @@ namespace Headroom
         {
             bool claudeLoggedOut = settings.ClaudeLoggedOut;
             bool codexLoggedOut = settings.CodexLoggedOut;
+            bool museLoggedOut = settings.MuseLoggedOut;
             string menuLanguage = settings.MenuLanguage;
             string displayLanguage = settings.DisplayLanguage;
             settings.ResetToDefaults();
             settings.ClaudeLoggedOut = claudeLoggedOut;
             settings.CodexLoggedOut = codexLoggedOut;
+            settings.MuseLoggedOut = museLoggedOut;
             settings.MenuLanguage = menuLanguage;
             settings.DisplayLanguage = displayLanguage;
             settings.Save();

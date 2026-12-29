@@ -41,10 +41,13 @@ namespace Headroom
                 settings.ShowInTaskbar = ReadBool(root, "showInTaskbar", settings.ShowInTaskbar);
                 settings.ShowCodex = ReadBool(root, "showCodex", settings.ShowCodex);
                 settings.ShowClaude = ReadBool(root, "showClaude", settings.ShowClaude);
+                settings.ShowMuse = ReadBool(root, "showMuse", settings.ShowMuse);
                 settings.CodexShowUsed = ReadBool(root, "codexShowUsed", settings.CodexShowUsed);
                 settings.ClaudeShowUsed = ReadBool(root, "claudeShowUsed", settings.ClaudeShowUsed);
+                settings.MuseShowUsed = ReadBool(root, "museShowUsed", settings.MuseShowUsed);
                 settings.CodexLoggedOut = ReadBool(root, "codexLoggedOut", settings.CodexLoggedOut);
                 settings.ClaudeLoggedOut = ReadBool(root, "claudeLoggedOut", settings.ClaudeLoggedOut);
+                settings.MuseLoggedOut = ReadBool(root, "museLoggedOut", settings.MuseLoggedOut);
                 settings.CodexLoginMethod = NormalizeLoginMethod(ReadString(root, "codexLoginMethod", settings.CodexLoginMethod));
                 settings.ClaudeLoginMethod = NormalizeLoginMethod(ReadString(root, "claudeLoginMethod", settings.ClaudeLoginMethod));
                 settings.FiveHourResetMode = NormalizeResetMode(ReadString(root, "fiveHourResetMode", settings.FiveHourResetMode));
@@ -73,10 +76,13 @@ namespace Headroom
                     { "showInTaskbar", settings.ShowInTaskbar },
                     { "showCodex", settings.ShowCodex },
                     { "showClaude", settings.ShowClaude },
+                    { "showMuse", settings.ShowMuse },
                     { "codexShowUsed", settings.CodexShowUsed },
                     { "claudeShowUsed", settings.ClaudeShowUsed },
+                    { "museShowUsed", settings.MuseShowUsed },
                     { "codexLoggedOut", settings.CodexLoggedOut },
                     { "claudeLoggedOut", settings.ClaudeLoggedOut },
+                    { "museLoggedOut", settings.MuseLoggedOut },
                     { "codexLoginMethod", settings.CodexLoginMethod },
                     { "claudeLoginMethod", settings.ClaudeLoginMethod },
                     { "fiveHourResetMode", settings.FiveHourResetMode },

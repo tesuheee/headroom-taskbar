@@ -17,6 +17,7 @@ namespace Headroom
         public DateTime LastRefresh = DateTime.MinValue;
         public DateTime? RateLimitedUntil;
         public DateTime? BoostUntil;
+        public TimeSpan MinimumInterval = TimeSpan.Zero;
 
         public ServiceState(string name, string url, Color accent)
         {
@@ -48,6 +49,7 @@ namespace Headroom
         public bool FiveHourNotStarted = false;
         public bool WeeklyNotStarted = false;
         public bool HitLimit = false;
+        public string TokensLeft;
 
         public bool HasAnyValue()
         {
@@ -108,10 +110,13 @@ namespace Headroom
         public bool ShowInTaskbar = true;
         public bool ShowCodex = true;
         public bool ShowClaude = true;
+        public bool ShowMuse = false;
         public bool CodexShowUsed = false;
         public bool ClaudeShowUsed = false;
+        public bool MuseShowUsed = false;
         public bool CodexLoggedOut = false;
         public bool ClaudeLoggedOut = false;
+        public bool MuseLoggedOut = false;
         public string CodexLoginMethod = "browser";
         public string ClaudeLoginMethod = "browser";
         public string FiveHourResetMode = "relative";
@@ -146,6 +151,42 @@ namespace Headroom
             }
         }
 
+        public bool IsShown(string service)
+        {
+            return service == "Claude" ? ShowClaude : service == "Muse" ? ShowMuse : ShowCodex;
+        }
+
+        public void SetShown(string service, bool value)
+        {
+            if (service == "Claude") ShowClaude = value;
+            else if (service == "Muse") ShowMuse = value;
+            else ShowCodex = value;
+        }
+
+        public bool ShowsUsed(string service)
+        {
+            return service == "Claude" ? ClaudeShowUsed : service == "Muse" ? MuseShowUsed : CodexShowUsed;
+        }
+
+        public void SetShowsUsed(string service, bool value)
+        {
+            if (service == "Claude") ClaudeShowUsed = value;
+            else if (service == "Muse") MuseShowUsed = value;
+            else CodexShowUsed = value;
+        }
+
+        public bool IsLoggedOut(string service)
+        {
+            return service == "Claude" ? ClaudeLoggedOut : service == "Muse" ? MuseLoggedOut : CodexLoggedOut;
+        }
+
+        public void SetLoggedOut(string service, bool value)
+        {
+            if (service == "Claude") ClaudeLoggedOut = value;
+            else if (service == "Muse") MuseLoggedOut = value;
+            else CodexLoggedOut = value;
+        }
+
         // Language of the menu, tooltips and messages.
         public bool EnglishMenu
         {
@@ -178,10 +219,13 @@ namespace Headroom
             ShowInTaskbar = other.ShowInTaskbar;
             ShowCodex = other.ShowCodex;
             ShowClaude = other.ShowClaude;
+            ShowMuse = other.ShowMuse;
             CodexShowUsed = other.CodexShowUsed;
             ClaudeShowUsed = other.ClaudeShowUsed;
+            MuseShowUsed = other.MuseShowUsed;
             CodexLoggedOut = other.CodexLoggedOut;
             ClaudeLoggedOut = other.ClaudeLoggedOut;
+            MuseLoggedOut = other.MuseLoggedOut;
             CodexLoginMethod = other.CodexLoginMethod;
             ClaudeLoginMethod = other.ClaudeLoginMethod;
             FiveHourResetMode = other.FiveHourResetMode;

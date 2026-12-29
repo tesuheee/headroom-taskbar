@@ -33,6 +33,21 @@ if (!(Test-Path $MsBuild)) {
   throw "MSBuild not found: $MsBuild"
 }
 
+# The WebView2 SDK is embedded in the exe.
+$WebView2Version = "1.0.4443.33"
+$WebView2Hash = "A570CB0767DB31C525040C4F889AA32CEDBD71FF92D5FC2E0E98B85F9530D44B"
+$WebView2Dir = Join-Path $PSScriptRoot "packages\Microsoft.Web.WebView2.$WebView2Version"
+if (!(Test-Path $WebView2Dir)) {
+  New-Item -ItemType Directory -Force -Path (Split-Path $WebView2Dir) | Out-Null
+  $Package = "$WebView2Dir.nupkg"
+  [Net.ServicePointManager]::SecurityProtocol = [Net.ServicePointManager]::SecurityProtocol -bor [Net.SecurityProtocolType]::Tls12
+  Invoke-WebRequest -UseBasicParsing -OutFile $Package `
+    -Uri "https://api.nuget.org/v3-flatcontainer/microsoft.web.webview2/$WebView2Version/microsoft.web.webview2.$WebView2Version.nupkg"
+  if ((Get-FileHash $Package -Algorithm SHA256).Hash -ne $WebView2Hash) { throw "Unexpected content: $Package" }
+  Add-Type -AssemblyName System.IO.Compression.FileSystem
+  [IO.Compression.ZipFile]::ExtractToDirectory($Package, $WebView2Dir)
+}
+
 $InformationalVersion = (Get-Content (Join-Path $PSScriptRoot "VERSION") -Raw).Trim()
 if ($Version) { $InformationalVersion = $Version.Trim() }
 
@@ -63,6 +78,7 @@ New-Item -ItemType Directory -Force -Path $VersionInfoDir | Out-Null
   /p:Platform=x64 `
   /p:OutDir="$Out\" `
   /p:AssemblyName="$AssemblyName" `
+  /p:WebView2Dir="$WebView2Dir" `
   /p:HeadroomVersionInfoFile="$VersionInfoFile"
 if ($LASTEXITCODE -ne 0) {
   throw "MSBuild failed with exit code $LASTEXITCODE"
@@ -88,6 +104,6 @@ if ($Version) {
     New-Item -ItemType Directory -Force -Path $ReleaseOut | Out-Null
     $ZipPath = Join-Path $ReleaseOut "HeadroomTaskbar-v$Version.zip"
     if (Test-Path $ZipPath) { Remove-Item $ZipPath -Force }
-    Compress-Archive -Path $Exe -DestinationPath $ZipPath
+    Compress-Archive -Path $Exe, (Join-Path $PSScriptRoot "LICENSE"), (Join-Path $PSScriptRoot "THIRD-PARTY-NOTICES.txt") -DestinationPath $ZipPath
     "Packaged: $ZipPath"
 }

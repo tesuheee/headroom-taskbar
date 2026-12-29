@@ -35,6 +35,10 @@ namespace Headroom
             svc.LastRefresh = now.AddMinutes(-1);
             True(RefreshPolicy.Evaluate(svc, settings, now).ShouldRefresh, "boost due");
 
+            svc.MinimumInterval = TimeSpan.FromMinutes(5);
+            Equal(TimeSpan.FromMinutes(5), RefreshPolicy.DueInterval(svc, settings, now), "minimum interval");
+            svc.MinimumInterval = TimeSpan.Zero;
+
             svc.BoostUntil = now.AddSeconds(-1);
             var expired = RefreshPolicy.Evaluate(svc, settings, now);
             True(expired.BoostExpired, "boost expired");

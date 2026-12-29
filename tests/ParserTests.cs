@@ -28,6 +28,13 @@ namespace Headroom
             Equal(31.0, codex.FiveHourUsed.Value, "Codex 5h used");
             Equal(44.5, codex.WeeklyUsed.Value, "Codex weekly used");
             Equal(69, codex.FiveHourRemainingPercent().Value, "Codex 5h remaining");
+
+            var muse = UsageParsers.ParseMuse(ReadFixture(root, "01-ok", "muse.json"));
+            Equal("Muse", muse.Name, "Muse name");
+            True(!muse.FiveHourUsed.HasValue, "Muse has no 5h value");
+            Equal(63, muse.WeeklyRemainingPercent().Value, "Muse weekly remaining");
+            True(!string.IsNullOrEmpty(muse.WeeklyReset), "Muse weekly reset");
+            Equal("315M", muse.TokensLeft, "Muse tokens left");
         }
 
         static void TestExhaustedFixtures(string root)
@@ -48,6 +55,9 @@ namespace Headroom
 
             var codex = UsageParsers.ParseCodexApi(ReadFixture(root, "05-no-data", "codex.json"));
             Equal("no_data", codex.Status, "Codex no-data status");
+
+            Equal("no_data", UsageParsers.ParseMuse(ReadFixture(root, "05-no-data", "muse.json")).Status, "Muse no-data status");
+            Equal("no_data", UsageParsers.ParseMuse("").Status, "Muse empty status");
         }
 
         static void TestNestedObjectsDoNotBreakCodexParser()

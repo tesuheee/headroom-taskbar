@@ -15,11 +15,7 @@ namespace Headroom
     static class RefreshPolicy
     {
         public const int DefaultRateLimitBackoffMinutes = 30;
-
-        public static int SchedulerIntervalMs(AppSettings settings, ServiceState claude, ServiceState codex, DateTime now)
-        {
-            return 10000;
-        }
+        public const int SchedulerIntervalMs = 10000;
 
         public static RefreshDecision Evaluate(ServiceState service, AppSettings settings, DateTime now)
         {
@@ -47,6 +43,12 @@ namespace Headroom
         }
 
         public static TimeSpan DueInterval(ServiceState service, AppSettings settings, DateTime now)
+        {
+            TimeSpan due = RequestedInterval(service, settings, now);
+            return due > service.MinimumInterval ? due : service.MinimumInterval;
+        }
+
+        static TimeSpan RequestedInterval(ServiceState service, AppSettings settings, DateTime now)
         {
             if (IsNearOrRecentReset(service.Data, now))
                 return TimeSpan.FromSeconds(10);

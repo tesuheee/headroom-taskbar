@@ -70,6 +70,22 @@ namespace Headroom
             return data;
         }
 
+        // Input is the message of muse-usage.js. Muse has a weekly window only.
+        public static UsageData ParseMuse(string json)
+        {
+            var data = new UsageData { Name = "Muse", Source = "muse.ai", UpdatedAt = DateTime.Now };
+            var root = string.IsNullOrWhiteSpace(json) ? null : Json.ParseObject(json);
+            if (root != null && Json.String(root, "state") == "ok")
+            {
+                data.WeeklyUsed = Json.Double(root, "percentUsed");
+                long? reset = Json.Long(root, "resetsAt");
+                if (reset.HasValue && reset.Value > 0) data.WeeklyReset = ConvertUnixSecondsToLegacyFormat(reset.Value);
+                data.TokensLeft = Json.String(root, "tokensLeft");
+            }
+            if (!data.HasAnyValue()) data.Status = "no_data";
+            return data;
+        }
+
         static void AssignCodexWindow(UsageData data, System.Collections.Generic.Dictionary<string, object> window, bool isPrimary)
         {
             if (window == null) return;

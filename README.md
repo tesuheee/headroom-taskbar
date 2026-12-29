@@ -6,7 +6,7 @@ Headroom Taskbar shows your remaining Claude Code and Codex quota inside the Win
 
 ## Reading the display
 
-Claude and Codex appear side by side, left of the notification area. The Claude logo with blue bars is Claude Code, the OpenAI logo with green bars is Codex. Text colors follow the light or dark taskbar.
+Claude and Codex appear side by side, left of the notification area. The Claude logo with blue bars is Claude Code, the OpenAI logo with green bars is Codex. Muse (purple bars) can be added, see below. Text colors follow the light or dark taskbar.
 
 | Display | Meaning |
 |---|---|
@@ -29,12 +29,20 @@ The taskbar display works on the main display of Windows 11. It does not use a p
 
 Switch with `Display > Show as notification icons`. Windows 10 always uses this form. The number is the 5-hour quota and the bottom bar the weekly quota; `!` means login required and `–` no data.
 
+## Muse
+
+`Display > Show Muse` adds the weekly quota of [muse.ai](https://muse.ai), Meta's personal agent. Choose `Log in…` and sign in on the site itself in the window that opens; the window closes once the usage can be read. The session stays in a browser profile of this app, which reads neither the password nor the cookies. `Log out` clears the profile.
+
+Muse has no 5-hour window and no official usage API. The app reads the value behind the site's settings dialog, so a change to muse.ai can break it. Muse refreshes at most every 5 minutes and needs the [WebView2 runtime](https://developer.microsoft.com/microsoft-edge/webview2/), which is part of Windows 11.
+
+This is an unofficial app, not affiliated with Anthropic, OpenAI or Meta. The logos are trademarks of their owners.
+
 ## Menu
 
 - **Refresh now** / **Boost** (frequent refresh for a limited time)
 - **Display**: location, visible services, display language, remaining / used, reset as time left / clock time
 - **Refresh interval**, **Warning thresholds**
-- **Claude / Codex account**: log in, log out, login method (Browser OAuth / CLI / Auto)
+- **Claude / Codex / Muse account**: log in, log out; for Claude and Codex also the login method (Browser OAuth / CLI / Auto)
 - **Start with Windows**
 - **Menu language**: independent of the display language
 
@@ -46,13 +54,14 @@ Switch with `Display > Show as notification icons`. Windows 10 always uses this 
 
 - Credentials: `%USERPROFILE%\.claude\.credentials.json` and `%USERPROFILE%\.codex\auth.json`, shared with each CLI
 - Settings: `%LOCALAPPDATA%\HeadroomTaskbar\settings.json`, seeded on first launch from the settings of version 1.0.0 (`HeadroomTray`) or Headroom, if present
+- Muse sign-in: `%LOCALAPPDATA%\HeadroomTaskbar\muse-browser`
 - Logs: `%USERPROFILE%\.headroom-taskbar`
 
 It can run alongside Headroom; each app then queries the usage APIs on its own.
 
 ## Build and test
 
-Requires the .NET Framework 4.8 Developer Pack.
+Requires the .NET Framework 4.8 Developer Pack. The first build downloads the WebView2 SDK from nuget.org into `packages\`.
 
 ```powershell
 .\build.ps1

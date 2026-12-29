@@ -10,6 +10,7 @@ namespace Headroom
         [STAThread]
         static void Main()
         {
+            WebViewLibrary.RegisterResolver();
             HeadroomOptions.Configure(Environment.GetCommandLineArgs());
             string mutexName = HeadroomOptions.FixtureMode
                 ? @"Local\HeadroomTaskbar.Fixture"
