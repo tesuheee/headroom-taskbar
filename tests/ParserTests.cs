@@ -34,7 +34,13 @@ namespace Headroom
             True(!muse.FiveHourUsed.HasValue, "Muse has no 5h value");
             Equal(63, muse.WeeklyRemainingPercent().Value, "Muse weekly remaining");
             True(!string.IsNullOrEmpty(muse.WeeklyReset), "Muse weekly reset");
-            Equal("315M", muse.TokensLeft, "Muse tokens left");
+            Equal(315e6, muse.WeeklyTokensLeft.Value, "Muse weekly tokens left");
+            Equal(25, muse.TopupDisplayPercent(false).Value, "Muse additional remaining");
+            Equal(75, muse.TopupDisplayPercent(true).Value, "Muse additional used");
+            Equal(7.5e8, muse.TopupTokensLeft.Value, "Muse additional tokens left");
+            True(!UsageParsers.ParseMuse(ReadFixture(root, "02-five-hour-exhausted", "muse.json")).TopupRemaining.HasValue, "Muse without additional tokens");
+            Equal(0.0, UsageParsers.ParseTokenCount("100%使用済み(残り0トークン)").Value, "no tokens left");
+            True(!UsageParsers.ParseTokenCount("100% used").HasValue, "label without a token count");
         }
 
         static void TestExhaustedFixtures(string root)

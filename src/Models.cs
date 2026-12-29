@@ -17,6 +17,7 @@ namespace Headroom
         public DateTime LastRefresh = DateTime.MinValue;
         public DateTime? RateLimitedUntil;
         public DateTime? BoostUntil;
+        public int FailureCount;
         public TimeSpan MinimumInterval = TimeSpan.Zero;
 
         public ServiceState(string name, string url, Color accent)
@@ -49,7 +50,10 @@ namespace Headroom
         public bool FiveHourNotStarted = false;
         public bool WeeklyNotStarted = false;
         public bool HitLimit = false;
-        public string TokensLeft;
+        public double? WeeklyTokensLeft;
+        // Balance without an expiry date that is used besides the weekly quota.
+        public double? TopupRemaining;
+        public double? TopupTokensLeft;
 
         public bool HasAnyValue()
         {
@@ -92,6 +96,13 @@ namespace Headroom
         public int? WeeklyDisplayPercent(bool showUsed)
         {
             return showUsed ? WeeklyUsedPercent() : WeeklyRemainingPercent();
+        }
+
+        public int? TopupDisplayPercent(bool showUsed)
+        {
+            if (!TopupRemaining.HasValue) return null;
+            int remaining = Clamp(TopupRemaining.Value);
+            return showUsed ? 100 - remaining : remaining;
         }
 
         static int Clamp(double value)

@@ -31,7 +31,7 @@ Switch with `Display > Show as notification icons`. Windows 10 always uses this 
 
 ## Muse
 
-`Display > Show Muse` adds the weekly quota of [muse.ai](https://muse.ai), Meta's personal agent. Choose `Log in…` and sign in on the site itself in the window that opens; the window closes once the usage can be read. The session stays in a browser profile of this app, which reads neither the password nor the cookies. `Log out` clears the profile.
+`Display > Show Muse` adds the weekly quota of [muse.ai](https://muse.ai), Meta's personal agent. A second row marked `+` shows the balance of additional tokens, if the account has any. Choose `Log in…` and sign in on the site itself in the window that opens; the window closes once the usage can be read. The session stays in a browser profile of this app, which reads neither the password nor the cookies. `Log out` clears the profile.
 
 Muse has no 5-hour window and no official usage API. The app reads the value behind the site's settings dialog, so a change to muse.ai can break it. Muse refreshes at most every 5 minutes and needs the [WebView2 runtime](https://developer.microsoft.com/microsoft-edge/webview2/), which is part of Windows 11.
 

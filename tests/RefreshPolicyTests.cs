@@ -37,6 +37,13 @@ namespace Headroom
 
             svc.MinimumInterval = TimeSpan.FromMinutes(5);
             Equal(TimeSpan.FromMinutes(5), RefreshPolicy.DueInterval(svc, settings, now), "minimum interval");
+            svc.FailureCount = 1;
+            Equal(TimeSpan.FromSeconds(30), RefreshPolicy.DueInterval(svc, settings, now), "first retry");
+            svc.FailureCount = 3;
+            Equal(TimeSpan.FromMinutes(2), RefreshPolicy.DueInterval(svc, settings, now), "third retry");
+            svc.FailureCount = 50;
+            Equal(TimeSpan.FromMinutes(5), RefreshPolicy.DueInterval(svc, settings, now), "longest retry");
+            svc.FailureCount = 0;
             svc.MinimumInterval = TimeSpan.Zero;
 
             svc.BoostUntil = now.AddSeconds(-1);

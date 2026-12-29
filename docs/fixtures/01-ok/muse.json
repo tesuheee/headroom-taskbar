@@ -2,5 +2,8 @@
   "state": "ok",
   "percentUsed": 37,
   "resetsAt": 1779667200,
-  "tokensLeft": "315M"
+  "usageLabel": "37% used (315M tokens left)",
+  "topupBalance": 30000000,
+  "topupTotal": 120000000,
+  "topupLabel": "75%使用済み(残り7.5億トークン)"
 }

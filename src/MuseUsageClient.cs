@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Drawing;
 using System.IO;
 using System.Reflection;
@@ -13,6 +14,7 @@ namespace Headroom
     static class MuseUsageClient
     {
         static readonly TimeSpan Timeout = TimeSpan.FromSeconds(60);
+        static readonly TimeSpan[] RetryDelays = { TimeSpan.FromSeconds(2), TimeSpan.FromSeconds(5) };
         static readonly TimeSpan LoginPollInterval = TimeSpan.FromSeconds(3);
 
         public static async Task<UsageFetchResult> FetchAsync()
@@ -20,9 +22,34 @@ namespace Headroom
             using (var host = new Form { ShowInTaskbar = false })
             using (var browser = await MuseBrowser.OpenAsync(host.Handle, false))
             {
-                await WithTimeout(browser.NavigateAsync());
-                return ToResult(await WithTimeout(browser.QueryUsageAsync()));
+                for (int attempt = 0; ; attempt++)
+                {
+                    string json = await QueryAsync(browser);
+                    if (attempt == RetryDelays.Length || !IsTemporaryError(json)) return ToResult(json);
+                    await Task.Delay(RetryDelays[attempt]);
+                }
             }
+        }
+
+        static async Task<string> QueryAsync(MuseBrowser browser)
+        {
+            try
+            {
+                await WithTimeout(browser.NavigateAsync());
+                return await WithTimeout(browser.QueryUsageAsync());
+            }
+            catch (InvalidOperationException ex)
+            {
+                return Json.Serialize(new Dictionary<string, object> { { "state", "error" }, { "detail", ex.Message } });
+            }
+        }
+
+        // muse.ai answers with 5xx now and then; a missing status means that the request itself failed.
+        static bool IsTemporaryError(string json)
+        {
+            if (State(json) != "error") return false;
+            long? status = Json.Long(Json.ParseObject(json), "status");
+            return !status.HasValue || status.Value >= 500;
         }
 
         // Shows the sign-in window. True once muse.ai answers for a signed-in user; false when the user closes the window.

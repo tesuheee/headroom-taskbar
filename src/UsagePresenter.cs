@@ -73,6 +73,10 @@ namespace Headroom
             bool useWeekly = !fiveRemaining.HasValue || (weekRemaining.HasValue && weekRemaining.Value <= 0);
             int remaining = (useWeekly ? weekRemaining : fiveRemaining).Value;
 
+            // Additional tokens still work when the week is exhausted.
+            int? topup = data.TopupDisplayPercent(false);
+            if (weekRemaining.HasValue && weekRemaining.Value <= 0 && topup.HasValue) remaining = topup.Value;
+
             bool stale = IsStale(service.Status);
             return new IconView
             {
@@ -103,6 +107,14 @@ namespace Headroom
             if (weekRemaining.HasValue)
                 rows.Add(Row("7d", data.WeeklyDisplayPercent(showUsed).Value, stale ? UsageLevel.Inactive : Level(weekRemaining, settings),
                     data.WeeklyReset, data.WeeklyNotStarted, settings.WeeklyResetMode, settings.EnglishDisplay, now));
+            if (data.TopupRemaining.HasValue)
+                rows.Add(new UsageRow
+                {
+                    Label = "+",
+                    Percent = data.TopupDisplayPercent(showUsed).Value,
+                    Level = stale ? UsageLevel.Inactive : Level(data.TopupDisplayPercent(false), settings),
+                    Reset = TokenCount(data.TopupTokensLeft, settings.EnglishDisplay)
+                });
             return new UsageCard
             {
                 Name = service.Name,
@@ -143,6 +155,7 @@ namespace Headroom
                     ResetText(service.Data.FiveHourReset, settings.FiveHourResetMode, en, now));
                 text += TooltipRow(en ? "1W" : "1週間", service.Data.WeeklyDisplayPercent(showUsed),
                     ResetText(service.Data.WeeklyReset, settings.WeeklyResetMode, en, now));
+                text += TooltipRow("+", service.Data.TopupDisplayPercent(showUsed), TokenCount(service.Data.TopupTokensLeft, en));
             }
             else
             {
@@ -179,6 +192,24 @@ namespace Headroom
             if (value.Date == now.Date) return value.ToString("H:mm");
             if (value.Date == now.Date.AddDays(1)) return (english ? "tomorrow " : "明日 ") + value.ToString("H:mm");
             return value.Month + "/" + value.Day + " " + value.ToString("H:mm");
+        }
+
+        // Short form in the units of the language, such as 980M or 9.8億.
+        public static string TokenCount(double? count, bool english)
+        {
+            if (!count.HasValue) return "";
+            var units = english ? new[] { "T", "B", "M", "K" } : new[] { "兆", "億", "万" };
+            var sizes = english ? new[] { 1e12, 1e9, 1e6, 1e3 } : new[] { 1e12, 1e8, 1e4 };
+            double value = count.Value;
+            string unit = "";
+            for (int i = 0; i < units.Length; i++)
+            {
+                if (value < sizes[i]) continue;
+                value /= sizes[i];
+                unit = units[i];
+                break;
+            }
+            return value.ToString(value < 100 ? "0.#" : "0", System.Globalization.CultureInfo.InvariantCulture) + unit;
         }
 
         static string Duration(TimeSpan span, bool english)

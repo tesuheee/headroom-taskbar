@@ -1,4 +1,5 @@
 using System;
+using System.Text.RegularExpressions;
 using System.Globalization;
 
 namespace Headroom
@@ -70,7 +71,26 @@ namespace Headroom
             return data;
         }
 
-        // Input is the message of muse-usage.js. Muse has a weekly window only.
+        // Reads labels such as "3% used (2.8B tokens left)", which muse.ai writes in the language of the account.
+        public static double? ParseTokenCount(string label)
+        {
+            var match = Regex.Match(label ?? "", @"([\d.,]+)\s*([KMBT千万億兆]?)\s*(?:tokens?\b|トークン)", RegexOptions.IgnoreCase);
+            double value;
+            if (!match.Success || !double.TryParse(match.Groups[1].Value.Replace(",", ""), NumberStyles.Float, CultureInfo.InvariantCulture, out value))
+                return null;
+            switch (match.Groups[2].Value.ToUpperInvariant())
+            {
+                case "K": case "千": return value * 1e3;
+                case "万": return value * 1e4;
+                case "M": return value * 1e6;
+                case "億": return value * 1e8;
+                case "B": return value * 1e9;
+                case "T": case "兆": return value * 1e12;
+                default: return value;
+            }
+        }
+
+        // Input is the message of muse-usage.js. Muse has a weekly window and a balance of additional tokens.
         public static UsageData ParseMuse(string json)
         {
             var data = new UsageData { Name = "Muse", Source = "muse.ai", UpdatedAt = DateTime.Now };
@@ -80,7 +100,13 @@ namespace Headroom
                 data.WeeklyUsed = Json.Double(root, "percentUsed");
                 long? reset = Json.Long(root, "resetsAt");
                 if (reset.HasValue && reset.Value > 0) data.WeeklyReset = ConvertUnixSecondsToLegacyFormat(reset.Value);
-                data.TokensLeft = Json.String(root, "tokensLeft");
+                data.WeeklyTokensLeft = ParseTokenCount(Json.String(root, "usageLabel"));
+                double? balance = Json.Double(root, "topupBalance"), total = Json.Double(root, "topupTotal");
+                if (balance.HasValue && total.HasValue && total.Value > 0)
+                {
+                    data.TopupRemaining = balance.Value / total.Value * 100;
+                    data.TopupTokensLeft = ParseTokenCount(Json.String(root, "topupLabel"));
+                }
             }
             if (!data.HasAnyValue()) data.Status = "no_data";
             return data;

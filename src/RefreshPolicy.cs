@@ -45,7 +45,11 @@ namespace Headroom
         public static TimeSpan DueInterval(ServiceState service, AppSettings settings, DateTime now)
         {
             TimeSpan due = RequestedInterval(service, settings, now);
-            return due > service.MinimumInterval ? due : service.MinimumInterval;
+            if (due < service.MinimumInterval) due = service.MinimumInterval;
+            if (service.FailureCount == 0) return due;
+            // Most failures are short outages, so retry after 30 seconds and then at growing intervals up to 5 minutes.
+            var retry = TimeSpan.FromSeconds(Math.Min(300, 30 * Math.Pow(2, Math.Min(service.FailureCount, 10) - 1)));
+            return retry < due ? retry : due;
         }
 
         static TimeSpan RequestedInterval(ServiceState service, AppSettings settings, DateTime now)

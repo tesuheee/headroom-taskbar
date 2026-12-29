@@ -20,6 +20,7 @@ namespace Headroom
             TestCardRows();
             TestCardExhausted();
             TestCardWithoutValues();
+            TestAdditionalTokens();
             Console.WriteLine("UsagePresenterTests: passed");
         }
 
@@ -123,6 +124,25 @@ namespace Headroom
             service.Status = "fetch_error";
             Equal(UsageLevel.Inactive, UsagePresenter.Card(service, new AppSettings(), Now).Rows[0].Level, "stale card");
             Equal(1, UsagePresenter.Card(Service(null, 40), new AppSettings(), Now).Rows.Length, "weekly only card");
+        }
+
+        static void TestAdditionalTokens()
+        {
+            var settings = new AppSettings { DisplayLanguage = "ja" };
+            var service = new ServiceState("Muse", "", System.Drawing.Color.Black) { Status = "" };
+            service.Data = new UsageData { WeeklyUsed = 100, TopupRemaining = 32.9, TopupTokensLeft = 9.8e8 };
+
+            var rows = UsagePresenter.Card(service, settings, DateTime.Now).Rows;
+            Equal(2, rows.Length, "weekly and additional rows");
+            Equal("+", rows[1].Label, "additional label");
+            Equal(33, rows[1].Percent, "additional percent");
+            Equal("9.8億", rows[1].Reset, "additional tokens");
+            Equal("33", UsagePresenter.Icon(service, settings).Text, "icon falls back to additional tokens");
+
+            Equal("980M", UsagePresenter.TokenCount(9.8e8, true), "English token count");
+            Equal("2.8B", UsagePresenter.TokenCount(2.8e9, true), "English billions");
+            Equal("0", UsagePresenter.TokenCount(0, false), "no tokens");
+            Equal("", UsagePresenter.TokenCount(null, false), "unknown count");
         }
 
         static void TestCardExhausted()

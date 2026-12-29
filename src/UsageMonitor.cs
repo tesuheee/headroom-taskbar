@@ -139,6 +139,7 @@ namespace Headroom
             }
             finally
             {
+                service.FailureCount = service.Status == "fetch_error" ? service.FailureCount + 1 : 0;
                 service.IsRefreshing = false;
                 RaiseChanged();
             }

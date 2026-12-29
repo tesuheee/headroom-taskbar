@@ -1,4 +1,4 @@
-// Runs inside the signed-in muse.ai page and reports the weekly usage that its settings dialog shows.
+// Runs inside the signed-in muse.ai page and reports the usage that its settings dialog shows.
 // muse.ai has no usage API: the dialog calls a Next.js server action whose ID changes with every deploy.
 (async () => {
   const report = (result) => window.chrome.webview.postMessage(JSON.stringify(result));
@@ -69,7 +69,11 @@
         state: "ok",
         percentUsed: usage.percentUsed,
         resetsAt: usage.resetsAt,
-        tokensLeft: (/\(([^()]+) tokens left\)/.exec(value.subscription.usageRowValueLabel || "") || [])[1],
+        usageLabel: value.subscription.usageRowValueLabel,
+        // Additional tokens, bought or earned, are a balance of their own next to the weekly quota.
+        topupBalance: value.subscription.topupBalance,
+        topupTotal: value.subscription.topupTotal,
+        topupLabel: value.subscription.topupRowValueLabel,
       });
     }
     localStorage.removeItem(ACTION_KEY);

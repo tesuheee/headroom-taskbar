@@ -188,8 +188,12 @@ namespace Headroom
                     showUsed, service.Data.FiveHourReset, settings.FiveHourResetMode);
                 AddUsageRow(service, T("1週間", "1W"), service.Data.WeeklyDisplayPercent(showUsed), service.Data.WeeklyRemainingPercent(),
                     showUsed, service.Data.WeeklyReset, settings.WeeklyResetMode);
-                if (!string.IsNullOrEmpty(service.Data.TokensLeft))
-                    menu.Items.Add(new ToolStripMenuItem(T("残り ", "") + service.Data.TokensLeft + T(" トークン", " tokens left")) { Enabled = false, Padding = ItemPadding });
+                if (service.Data.WeeklyTokensLeft > 0)
+                {
+                    string tokens = UsagePresenter.TokenCount(service.Data.WeeklyTokensLeft, settings.EnglishMenu);
+                    menu.Items.Add(new ToolStripMenuItem(T("週間枠の残り " + tokens + "トークン", tokens + " weekly tokens left")) { Enabled = false, Padding = ItemPadding });
+                }
+                AddTopupRow(service, showUsed);
                 if (status.Length > 0) menu.Items.Add(new ToolStripMenuItem(status) { Enabled = false, Padding = ItemPadding });
             }
             menu.Items.Add(new ToolStripSeparator());
@@ -202,6 +206,18 @@ namespace Headroom
             var item = Item(text, () => Run(() => monitor.RefreshAsync(service)),
                 UsagePresenter.ResetText(reset, resetMode, settings.EnglishMenu, DateTime.Now));
             item.Tag = UsagePresenter.Level(remaining, settings);
+            menu.Items.Add(item);
+        }
+
+        void AddTopupRow(ServiceState service, bool showUsed)
+        {
+            int? percent = service.Data.TopupDisplayPercent(showUsed);
+            if (!percent.HasValue) return;
+            string tokens = UsagePresenter.TokenCount(service.Data.TopupTokensLeft, settings.EnglishMenu);
+            if (tokens.Length > 0) tokens = T("残り" + tokens + "トークン", tokens + " tokens left");
+            var item = Item(T("追加トークン  ", "Additional  ") + (showUsed ? T("使用 ", "used ") : T("残り ", "left ")) + percent.Value + "%",
+                () => Run(() => monitor.RefreshAsync(service)), tokens);
+            item.Tag = UsagePresenter.Level(service.Data.TopupDisplayPercent(false), settings);
             menu.Items.Add(item);
         }
 
