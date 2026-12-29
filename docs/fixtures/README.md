@@ -1,6 +1,6 @@
-# Headroom Fixtures
+# Headroom Tray Fixtures
 
-These fixtures are used with `Headroom.fixture.exe --fixture <folder>` to verify parser and UI states without calling the live APIs.
+These fixtures are used with `HeadroomTray.exe --fixture <folder>` to verify parser and UI states without calling the live APIs.
 
 Each scenario contains:
 

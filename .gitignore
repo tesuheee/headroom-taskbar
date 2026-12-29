@@ -24,7 +24,7 @@ packages/
 /.cert-thumbprint
 /.claude/
 /.codex/
-/.headroom/
+/.headroom-tray/
 /.headroom-fixture/
 .env
 .env.*

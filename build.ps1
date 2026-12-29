@@ -11,14 +11,14 @@ $Out = Join-Path $PSScriptRoot $OutDirName
 
 New-Item -ItemType Directory -Force -Path $Out | Out-Null
 
-$ExeName = "Headroom.exe"
-if ($DebugFixture) { $ExeName = "Headroom.fixture.exe" }
-elseif ($Version) { $ExeName = "Headroom-v$Version.exe" }
+$ExeName = "HeadroomTray.exe"
+if ($DebugFixture) { $ExeName = "HeadroomTray.fixture.exe" }
+elseif ($Version) { $ExeName = "HeadroomTray-v$Version.exe" }
 $Exe = Join-Path $Out $ExeName
 $AssemblyName = [System.IO.Path]::GetFileNameWithoutExtension($ExeName)
-$Project = Join-Path $PSScriptRoot "Headroom.csproj"
+$Project = Join-Path $PSScriptRoot "HeadroomTray.csproj"
 $VersionInfoDir = Join-Path $PSScriptRoot "obj"
-$VersionInfoFile = Join-Path $VersionInfoDir "Headroom.VersionInfo.cs"
+$VersionInfoFile = Join-Path $VersionInfoDir "HeadroomTray.VersionInfo.cs"
 $TargetFramework = "v4.8"
 $ProgramFilesX86 = ${env:ProgramFiles(x86)}
 if (!$ProgramFilesX86) { $ProgramFilesX86 = $env:ProgramFiles }
@@ -33,8 +33,7 @@ if (!(Test-Path $MsBuild)) {
   throw "MSBuild not found: $MsBuild"
 }
 
-$InformationalVersion = "dev"
-if ($DebugFixture) { $InformationalVersion = "dev-fixture" }
+$InformationalVersion = (Get-Content (Join-Path $PSScriptRoot "VERSION") -Raw).Trim()
 if ($Version) { $InformationalVersion = $Version.Trim() }
 
 $FileVersion = "0.0.0.0"
@@ -51,8 +50,8 @@ $InformationalVersionLiteral = $InformationalVersion.Replace('\', '\\').Replace(
 New-Item -ItemType Directory -Force -Path $VersionInfoDir | Out-Null
 @(
   "using System.Reflection;",
-  "[assembly: AssemblyTitle(""Headroom"")]",
-  "[assembly: AssemblyProduct(""Headroom"")]",
+  "[assembly: AssemblyTitle(""Headroom Tray"")]",
+  "[assembly: AssemblyProduct(""Headroom Tray"")]",
   "[assembly: AssemblyVersion(""$FileVersion"")]",
   "[assembly: AssemblyFileVersion(""$FileVersion"")]",
   "[assembly: AssemblyInformationalVersion(""$InformationalVersionLiteral"")]"
@@ -87,7 +86,7 @@ if (Test-Path $thumbprintFile) {
 if ($Version) {
     $ReleaseOut = Join-Path $PSScriptRoot "releases"
     New-Item -ItemType Directory -Force -Path $ReleaseOut | Out-Null
-    $ZipPath = Join-Path $ReleaseOut "Headroom-v$Version.zip"
+    $ZipPath = Join-Path $ReleaseOut "HeadroomTray-v$Version.zip"
     if (Test-Path $ZipPath) { Remove-Item $ZipPath -Force }
     Compress-Archive -Path $Exe -DestinationPath $ZipPath
     "Packaged: $ZipPath"

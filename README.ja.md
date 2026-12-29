@@ -1,160 +1,68 @@
 [English](README.md) · [**日本語**]
 
-# Headroom — Claude Code & Codex 向け AI 使用量モニター
+# Headroom Tray — Claude Code & Codex の使用量をタスクバーに表示
 
+Headroom Tray は、Claude Code と Codex の残量を Windows 11 のタスクバーの中に常時表示します。独立したウィンドウはなく、確認も設定もタスクバーから行います。デスクトップウィジェット版の [Headroom](https://github.com/tesuheee/headroom-ai-usage-monitor) から派生したアプリです。
 
-[![Platform](https://img.shields.io/badge/Platform-Windows-0078D4)](https://github.com/tesuheee/headroom-ai-usage-monitor)
-[![Language](https://img.shields.io/badge/Language-C%23-239120)](https://learn.microsoft.com/dotnet/csharp/)
-[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
+## 表示の見方
 
-Headroom は Claude Code と Codex の AI 使用量・残量・リセット時刻・ログイン状態を常時表示する、Windows 用の小さなデスクトップウィジェットです。
+通知領域の左に、Claude と Codex を並べて表示します。Claude のロゴと青い線が Claude Code、OpenAI のロゴと緑の線が Codex です。文字の色は、タスクバーの明るさ（ライト / ダーク）に合わせて変わります。
 
-## できること
+| 表示 | 意味 |
+|---|---|
+| `5h` / `7d` | 5時間枠 / 週間枠 |
+| 数字と線 | 残量（%） |
+| 右の文字 | リセットまでの残り時間、またはリセット時刻 |
+| 線が黄色 / 赤 | 残量がしきい値以下（初期値は 50% / 30%） |
+| 数字が赤い | 残量が赤のしきい値以下。使い切ると 0% になります |
+| 灰色 | API の制限や接続エラーで最後の値を表示中、または週間枠を使い切って5時間枠を使えない状態 |
 
-- **2サービスを同時モニター** — Claude Code と Codex の 5時間枠・週間枠を、ひとつのフローティングウィジェットでまとめて確認
-- **表示の自由度** — サービスごとに残量/使用量を切り替え、横並び/縦並び、Claude / Codex の表示順、リセットを残り時間/リセット時刻のいずれかで表示
-- **残量警告** — 残量がしきい値を下回ると、枠ごとのバーが黄→赤に変化
-- **アカウント管理** — 設定ダイアログから Claude / Codex のログイン・ログアウトを管理
-- **OAuth 状態に追従** — CLI 互換の認証ファイルを読み取り、トークン更新や API のレート制限待機にも対応
+クリック（左右どちらでも）で、詳細と設定のメニューが開きます。
 
-## 必要環境
+### アプリのアイコンとの配置
 
-実行環境:
+タスクバーのボタンの位置を読み取り、空いている場所にだけ表示します。空きが減ると線を短くし、次にリセットの文字を省きます。それでも入らない間は、通知領域のアイコンで表示します。
 
-- 64bit の Windows 10 または Windows 11。
-- .NET Framework 4.8 以上。Windows 10 22H2 と Windows 11 には互換性のある .NET Framework 4.x ランタイムが含まれます。
-- リリースzipを実行するだけなら .NET Framework Developer Pack は不要です。
+タスクバー内の表示は Windows 11 のメインディスプレイで動作します。Windows の公開された拡張機能ではないため、Windows の更新で動作が変わることがあります。
 
-ソースからビルドする環境:
+### 通知領域のアイコン
 
-- Windows PowerShell または PowerShell 7。
-- .NET Framework 4.8 Developer Pack、または .NET Framework 4.8 targeting pack を含む Visual Studio Build Tools。
-- `build.ps1` は意図的に `C:\Windows\Microsoft.NET\Framework64\v4.0.30319\MSBuild.exe` を使います。これは .NET Framework 4.x 共通の CLR 4 ツールチェーンの場所であり、ターゲットが .NET Framework 4.0 という意味ではありません。
+メニューの `表示 > 通知領域のアイコンに表示` で切り替えられます。Windows 10 では常にこの形です。数字は5時間枠、下のバーは週間枠の残量で、`!` はログインが必要、`–` はデータなしを表します。
 
-ビルドに必要なものは winget で入れられます:
+## メニュー
 
-```powershell
-winget install --id Microsoft.DotNet.Framework.DeveloperPack_4 --version 4.8 --source winget
-```
+- **今すぐ更新** / **ブースト**（一定時間だけ高頻度で更新）
+- **表示**: 表示する場所、表示するサービス、表示の言語、残量 / 使用量、リセットの残り時間 / 時刻
+- **更新間隔**、**警告する残量**
+- **Claude / Codex アカウント**: ログイン、ログアウト、ログイン方法（ブラウザOAuth / CLI / 自動）
+- **Windows の起動時に開始**
+- **メニューの言語**: 表示の言語とは別に設定できます
 
-## 使い方
+## 動作環境
 
-1. [Releases](https://github.com/tesuheee/headroom-ai-usage-monitor/releases) から最新版の `Headroom-vX.Y.Z.zip` をダウンロードして任意の場所に解凍
-2. `Headroom.exe` を実行
-3. 初回のみ、各カードの **ログイン** ボタンを押します。
-   - デフォルトでは Headroom 内蔵のブラウザ OAuth フローを使います。サインインするとタブに「ログイン完了」と表示され、Headroom が自動的に認証情報を取り込みます。
-   - **設定 → アカウント** から、サービスごとに **ブラウザOAuth** / **CLI** / **自動** を選べます。自動は CLI があれば CLI、なければブラウザ OAuth を使います。
-   - Claude CLI ログインでは開いたターミナルで `/login` を入力します。Codex CLI は `codex login` を直接起動します。
-   セッションのログアウトも **設定 → アカウント** から管理できます。
+64bit の Windows 10 / 11 と .NET Framework 4.8 以上。
 
-## 画面
+## データの保存先
 
-### 両サービス・横並び（デフォルト）
+- 認証情報: `%USERPROFILE%\.claude\.credentials.json` と `%USERPROFILE%\.codex\auth.json`（各 CLI と共用）
+- 設定: `%LOCALAPPDATA%\HeadroomTray\settings.json`。初回起動時に Headroom の設定があれば、その値を引き継ぎます
+- ログ: `%USERPROFILE%\.headroom-tray`
 
-![基本表示](docs/images/01-overview.png)
+Headroom と同時に起動できます。その場合、使用量 API への問い合わせはそれぞれが行います。
 
-### 片サービスのみ
+## ビルドとテスト
 
-![片サービス表示](docs/images/02-single-service.png)
-
-設定の **一般** から片方を無効にすると、1枚カードに収まります。
-
-### 縦並びレイアウト
-
-![縦並び](docs/images/03-layout-vertical.png)
-
-**設定 → レイアウト** で横並び / 縦並びと Claude / Codex の表示順を切り替えできます。
-
-### 表示モード
-
-![表示モード](docs/images/04-display-modes.png)
-
-各サービスごとに **残量 / 使用量** を切り替え可能。リセット時刻は「残り時間」と「リセット時刻」を、5時間枠と週間枠で独立に設定できます。Claude / Codex の元ページで表記が違っていても、内部で日時に変換するため形式が揃います。
-
-### 色しきい値
-
-![色しきい値](docs/images/05-color-thresholds.png)
-
-各枠のバーは個別に色分けされます。通常はサービス色、警告域は黄色、危険域は赤で表示します。上限に達した場合は、対象カードに `Limit` バッジも表示されます。
-
-## ボタン
-
-![サイドバー操作](docs/images/06-sidebar-guide-ja.png)
-
-| サイドバー操作 | 機能 |
-|----------------|------|
-| × | 閉じる |
-| ピン | 最前面固定 / 解除 |
-| R / U | 表示中サービスの残量 / 使用量を切り替え |
-| 5h | 5時間リセット表示を残り時間 / 時刻で切り替え |
-| Wk | 週リセット表示を残り時間 / 時刻で切り替え |
-| ⚙ | 設定を開く |
-
-サービスごとのボタン:
-
-| ボタン | 機能 |
-|--------|------|
-| ↻ | サービスを今すぐ更新 |
-| ⚡ | ブースト — 30分間、1分間隔で更新 |
-
-## 設定
-
-サイドレールの ⚙ から開きます。
-
-- **一般** — 言語、最前面固定、各サービスの有効/無効
-- **アカウント** — Claude / Codex のログイン・ログアウト、サービスごとのログイン方法（ブラウザOAuth / CLI / 自動）
-- **レイアウト** — 配置、サービスの表示順、サービスごとの残量/使用量、枠ごとのリセット形式
-- **更新** — 通常更新間隔（デフォルト15分）、ブースト時間・間隔（デフォルト30分/1分）
-- **閾値** — 黄色になる残量（デフォルト50%）、赤になる残量（デフォルト30%）
-
-## 仕組み
-
-`%USERPROFILE%\.claude\.credentials.json`（Claude Code）と `%USERPROFILE%\.codex\auth.json`（Codex）
-から OAuth トークンを読み取り、各 API を直接呼び出して自前のダーク UI で描画します。
-ログイン方法はサービスごとに選択できます。ブラウザOAuthは Headroom 自身の PKCE フロー
-（システムブラウザ + localhost コールバック）、CLI はインストール済み CLI のログインフロー、
-自動は従来どおり CLI 優先です。リフレッシュトークンを使ってアクセストークンを自動で
-更新し続け、429 応答では短い間隔で叩き続けずバックオフします。
-設定は `%LOCALAPPDATA%\Headroom\settings.json` に保存されます。
-
-## フィクスチャモード
-
-実際の利用枠を消費せずに見た目を確認する場合は、フィクスチャフォルダを指定して起動します。
-
-```powershell
-.\build.ps1 -DebugFixture
-.\debug\Headroom.fixture.exe --fixture .\docs\fixtures\03-weekly-exhausted
-```
-
-フォルダには本番 API レスポンスと同じ形の `claude.json` / `codex.json` を置きます。
-Headroom はこの2ファイルを監視し、編集されると自動で再描画します。
-
-## ソースからビルド・テスト
+.NET Framework 4.8 Developer Pack が必要です。
 
 ```powershell
 .\build.ps1
-```
-
-パーサーや設定まわりのテストを実行:
-
-```powershell
 .\tests\run-tests.ps1
 ```
 
-UI確認用のフィクスチャ版をビルド:
+`bin\HeadroomTray.exe` ができます。バージョンは `VERSION` ファイルで決まります。`.\build.ps1 -Version 1.0.0` で `releases\` に配布用 zip を作ります。`v` + `VERSION` のタグを push すると GitHub Release が公開されます。
+
+API を呼ばずに表示を確認する場合は、[フィクスチャ](docs/fixtures/README.md)を指定して起動します。
 
 ```powershell
-.\build.ps1 -DebugFixture
+.\bin\HeadroomTray.exe --fixture .\docs\fixtures\03-weekly-exhausted
 ```
-
-`build.ps1` が .NET Framework 4.8 reference assemblies 不足を報告する場合は、
-.NET Framework 4.8 Developer Pack を入れてください。これはソースからビルドする場合だけ必要で、
-リリース済みの `Headroom.exe` を実行するだけなら不要です。
-
-リリース用zipを作る場合:
-
-```powershell
-.\build.ps1 -Version 2.0.0
-```
-
-`releases/Headroom-vX.Y.Z.zip` に出力されます。`-Version` の値は exe のバージョン情報と設定画面のバージョン表示にも入ります。通常の `.\build.ps1` で作るローカルビルドは `dev` と表示します。

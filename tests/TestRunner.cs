@@ -14,6 +14,8 @@ namespace Headroom
                 CredentialStoreTests.Run(root);
                 RefreshPolicyTests.Run(root);
                 SettingsStoreTests.Run(root);
+                UsagePresenterTests.Run();
+                TaskbarSlotsTests.Run();
                 Console.WriteLine("All tests passed");
                 return 0;
             }

@@ -1,7 +1,6 @@
 using System;
 using System.Drawing;
 using System.IO;
-using System.Windows.Forms;
 
 namespace Headroom
 {
@@ -14,11 +13,10 @@ namespace Headroom
         public string Status;
         public bool IsRefreshing;
         public bool ManuallyLoggedOut;
+        public bool LoginInProgress;
         public DateTime LastRefresh = DateTime.MinValue;
         public DateTime? RateLimitedUntil;
         public DateTime? BoostUntil;
-        public double? DisplayedFivePct;
-        public double? DisplayedWeekPct;
 
         public ServiceState(string name, string url, Color accent)
         {
@@ -100,19 +98,16 @@ namespace Headroom
         }
     }
 
-    sealed class WidgetSettings
+    sealed class TraySettings
     {
-        public int Width = 760;
-        public int Height = 170;
-        public string Language = DefaultLanguage();
+        public string MenuLanguage = DefaultLanguage();
+        public string DisplayLanguage = DefaultLanguage();
         public int NormalIntervalMinutes = 15;
         public int BoostDurationMinutes = 30;
         public int BoostIntervalMinutes = 1;
-        public bool AlwaysOnTop = false;
+        public bool ShowInTaskbar = true;
         public bool ShowCodex = true;
         public bool ShowClaude = true;
-        public string LayoutMode = "horizontal";
-        public string ServiceOrder = "claude-codex";
         public bool CodexShowUsed = false;
         public bool ClaudeShowUsed = false;
         public bool CodexLoggedOut = false;
@@ -130,7 +125,7 @@ namespace Headroom
             {
                 return Path.Combine(
                     Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
-                    "Headroom",
+                    "HeadroomTray",
                     "settings.json");
             }
         }
@@ -140,9 +135,28 @@ namespace Headroom
             get { return Path.GetDirectoryName(SettingsPath); }
         }
 
-        internal static string LegacySettingsPath
+        // The Headroom widget's settings file seeds the initial values on first launch.
+        internal static string WidgetSettingsPath
         {
-            get { return Path.Combine(Application.StartupPath, "settings.json"); }
+            get
+            {
+                return Path.Combine(
+                    Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
+                    "Headroom",
+                    "settings.json");
+            }
+        }
+
+        // Language of the menu, tooltips and messages.
+        public bool EnglishMenu
+        {
+            get { return string.Equals(MenuLanguage, "en", StringComparison.OrdinalIgnoreCase); }
+        }
+
+        // Language of the text in the taskbar.
+        public bool EnglishDisplay
+        {
+            get { return string.Equals(DisplayLanguage, "en", StringComparison.OrdinalIgnoreCase); }
         }
 
         static string DefaultLanguage()
@@ -150,31 +164,21 @@ namespace Headroom
             return "en";
         }
 
-        public static WidgetSettings Load()
+        public static TraySettings Load()
         {
-            return SettingsStore.Load(SettingsPath, LegacySettingsPath);
+            return SettingsStore.Load(SettingsPath, WidgetSettingsPath);
         }
 
-        public WidgetSettings Clone()
+        public void CopyFrom(TraySettings other)
         {
-            var copy = new WidgetSettings();
-            copy.CopyFrom(this);
-            return copy;
-        }
-
-        public void CopyFrom(WidgetSettings other)
-        {
-            Width = other.Width;
-            Height = other.Height;
-            Language = other.Language;
+            MenuLanguage = other.MenuLanguage;
+            DisplayLanguage = other.DisplayLanguage;
             NormalIntervalMinutes = other.NormalIntervalMinutes;
             BoostDurationMinutes = other.BoostDurationMinutes;
             BoostIntervalMinutes = other.BoostIntervalMinutes;
-            AlwaysOnTop = other.AlwaysOnTop;
+            ShowInTaskbar = other.ShowInTaskbar;
             ShowCodex = other.ShowCodex;
             ShowClaude = other.ShowClaude;
-            LayoutMode = other.LayoutMode;
-            ServiceOrder = other.ServiceOrder;
             CodexShowUsed = other.CodexShowUsed;
             ClaudeShowUsed = other.ClaudeShowUsed;
             CodexLoggedOut = other.CodexLoggedOut;
@@ -189,7 +193,7 @@ namespace Headroom
 
         public void ResetToDefaults()
         {
-            CopyFrom(new WidgetSettings());
+            CopyFrom(new TraySettings());
         }
 
         public void Save()

@@ -6,17 +6,17 @@ namespace Headroom
 {
     static class SettingsStore
     {
-        public static WidgetSettings Load(string targetPath, string legacyPath)
+        public static TraySettings Load(string targetPath, string seedPath)
         {
-            var settings = new WidgetSettings();
+            var settings = new TraySettings();
             try
             {
                 if (!File.Exists(targetPath))
                 {
-                    if (!string.IsNullOrEmpty(legacyPath) && File.Exists(legacyPath))
+                    if (!string.IsNullOrEmpty(seedPath) && File.Exists(seedPath))
                     {
                         Directory.CreateDirectory(Path.GetDirectoryName(targetPath));
-                        File.Copy(legacyPath, targetPath, false);
+                        File.Copy(seedPath, targetPath, false);
                     }
                     else
                     {
@@ -33,17 +33,14 @@ namespace Headroom
                     return settings;
                 }
 
-                settings.Width = ReadInt(root, "width", settings.Width);
-                settings.Height = ReadInt(root, "height", settings.Height);
-                settings.Language = ReadString(root, "language", settings.Language);
+                settings.MenuLanguage = ReadString(root, "language", settings.MenuLanguage);
+                settings.DisplayLanguage = ReadString(root, "displayLanguage", settings.MenuLanguage);
                 settings.NormalIntervalMinutes = ReadInt(root, "normalIntervalMinutes", settings.NormalIntervalMinutes);
                 settings.BoostDurationMinutes = ReadInt(root, "boostDurationMinutes", settings.BoostDurationMinutes);
                 settings.BoostIntervalMinutes = ReadInt(root, "boostIntervalMinutes", settings.BoostIntervalMinutes);
-                settings.AlwaysOnTop = ReadBool(root, "alwaysOnTop", settings.AlwaysOnTop);
+                settings.ShowInTaskbar = ReadBool(root, "showInTaskbar", settings.ShowInTaskbar);
                 settings.ShowCodex = ReadBool(root, "showCodex", settings.ShowCodex);
                 settings.ShowClaude = ReadBool(root, "showClaude", settings.ShowClaude);
-                settings.LayoutMode = NormalizeLayoutMode(ReadString(root, "layoutMode", settings.LayoutMode));
-                settings.ServiceOrder = NormalizeServiceOrder(ReadString(root, "serviceOrder", settings.ServiceOrder));
                 settings.CodexShowUsed = ReadBool(root, "codexShowUsed", settings.CodexShowUsed);
                 settings.ClaudeShowUsed = ReadBool(root, "claudeShowUsed", settings.ClaudeShowUsed);
                 settings.CodexLoggedOut = ReadBool(root, "codexLoggedOut", settings.CodexLoggedOut);
@@ -62,23 +59,20 @@ namespace Headroom
             return settings;
         }
 
-        public static void Save(string path, WidgetSettings settings)
+        public static void Save(string path, TraySettings settings)
         {
             try
             {
                 var root = new Dictionary<string, object>
                 {
-                    { "width", settings.Width },
-                    { "height", settings.Height },
-                    { "language", settings.Language },
+                    { "language", settings.MenuLanguage },
+                    { "displayLanguage", settings.DisplayLanguage },
                     { "normalIntervalMinutes", settings.NormalIntervalMinutes },
                     { "boostDurationMinutes", settings.BoostDurationMinutes },
                     { "boostIntervalMinutes", settings.BoostIntervalMinutes },
-                    { "alwaysOnTop", settings.AlwaysOnTop },
+                    { "showInTaskbar", settings.ShowInTaskbar },
                     { "showCodex", settings.ShowCodex },
                     { "showClaude", settings.ShowClaude },
-                    { "layoutMode", settings.LayoutMode },
-                    { "serviceOrder", settings.ServiceOrder },
                     { "codexShowUsed", settings.CodexShowUsed },
                     { "claudeShowUsed", settings.ClaudeShowUsed },
                     { "codexLoggedOut", settings.CodexLoggedOut },
@@ -119,16 +113,6 @@ namespace Headroom
         static string NormalizeResetMode(string value)
         {
             return string.Equals(value, "time", StringComparison.OrdinalIgnoreCase) ? "time" : "relative";
-        }
-
-        static string NormalizeLayoutMode(string value)
-        {
-            return string.Equals(value, "vertical", StringComparison.OrdinalIgnoreCase) ? "vertical" : "horizontal";
-        }
-
-        static string NormalizeServiceOrder(string value)
-        {
-            return string.Equals(value, "codex-claude", StringComparison.OrdinalIgnoreCase) ? "codex-claude" : "claude-codex";
         }
 
         static string NormalizeLoginMethod(string value)

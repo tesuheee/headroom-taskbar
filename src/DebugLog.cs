@@ -7,7 +7,7 @@ namespace Headroom
     {
         public static string DirectoryPath
         {
-            get { return Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), ".headroom"); }
+            get { return Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), ".headroom-tray"); }
         }
 
         public static void Write(string name, string text)

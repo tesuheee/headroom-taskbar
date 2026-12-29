@@ -1,5 +1,6 @@
 using System;
 using System.IO;
+using System.Threading;
 using System.Windows.Forms;
 
 namespace Headroom
@@ -10,9 +11,19 @@ namespace Headroom
         static void Main()
         {
             HeadroomOptions.Configure(Environment.GetCommandLineArgs());
-            Application.EnableVisualStyles();
-            Application.SetCompatibleTextRenderingDefault(false);
-            Application.Run(new UsageForm());
+            string mutexName = HeadroomOptions.FixtureMode
+                ? @"Local\HeadroomTray.Fixture"
+                : @"Local\HeadroomTray.Instance";
+
+            bool createdNew;
+            using (new Mutex(true, mutexName, out createdNew))
+            {
+                if (!createdNew) return;
+                Application.EnableVisualStyles();
+                Application.SetCompatibleTextRenderingDefault(false);
+                SynchronizationContext.SetSynchronizationContext(new WindowsFormsSynchronizationContext());
+                Application.Run(new TrayContext());
+            }
         }
     }
 

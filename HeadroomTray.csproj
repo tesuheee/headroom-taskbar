@@ -5,9 +5,10 @@
     <Platform Condition="'$(Platform)' == ''">x64</Platform>
     <OutputType>WinExe</OutputType>
     <TargetFrameworkVersion>v4.8</TargetFrameworkVersion>
-    <AssemblyName Condition="'$(AssemblyName)' == ''">Headroom</AssemblyName>
+    <AssemblyName Condition="'$(AssemblyName)' == ''">HeadroomTray</AssemblyName>
     <RootNamespace>Headroom</RootNamespace>
     <ApplicationIcon>app.ico</ApplicationIcon>
+    <ApplicationManifest>app.manifest</ApplicationManifest>
     <WarningLevel>4</WarningLevel>
   </PropertyGroup>
   <PropertyGroup Condition="'$(Configuration)|$(Platform)' == 'Release|x64'">
@@ -22,6 +23,9 @@
     <Reference Include="System.Net.Http" />
     <Reference Include="System.Web.Extensions" />
     <Reference Include="System.Windows.Forms" />
+    <Reference Include="UIAutomationClient" />
+    <Reference Include="UIAutomationTypes" />
+    <Reference Include="WindowsBase" />
   </ItemGroup>
   <ItemGroup>
     <Compile Include="src\*.cs" />

@@ -10,10 +10,7 @@ namespace Headroom
             get
             {
                 string version = InformationalVersion();
-                if (string.IsNullOrWhiteSpace(version)) return "dev";
-                if (version.StartsWith("v", StringComparison.OrdinalIgnoreCase)) return version;
-                if (version.StartsWith("dev", StringComparison.OrdinalIgnoreCase)) return version;
-                return "v" + version;
+                return version.StartsWith("v", StringComparison.OrdinalIgnoreCase) ? version : "v" + version;
             }
         }
 

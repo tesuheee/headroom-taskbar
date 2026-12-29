@@ -1,0 +1,326 @@
+using System;
+using System.Collections.Generic;
+using System.Drawing;
+using System.Linq;
+using System.Runtime.InteropServices;
+using System.Threading.Tasks;
+using System.Windows.Forms;
+
+namespace Headroom
+{
+    enum StripState { Pending, Shown, NoRoom }
+
+    // Shows the usage cards inside the Windows 11 taskbar, in the free area between the app buttons
+    // and the notification area. The window is a child of the taskbar, so it hides and moves with it.
+    // Being a child also ties the UI thread's input to Explorer: nothing here may block that thread.
+    sealed class TaskbarStrip : IDisposable
+    {
+        const int TickMilliseconds = 500;
+        const int TicksPerProbe = 4;
+        const int MarginUnits = 8;
+        // Room for one more app button (44 units), so a new button never appears under the strip.
+        const int ButtonReserveUnits = 52;
+        // Extra room needed to return from the fallback icons, which take taskbar space themselves.
+        const int ReturnMarginUnits = 96;
+
+        readonly Timer timer = new Timer { Interval = TickMilliseconds };
+        readonly ShellHookWindow shellHook;
+        StripWindow window;
+        List<UsageCard> cards = new List<UsageCard>();
+        bool english;
+        bool enabled;
+        bool probing;
+        bool probeAgain;
+        int ticks;
+        TaskbarFrame frame;
+        List<Span> occupied;
+        string renderedKey;
+
+        public StripState State { get; private set; }
+        public event Action StateChanged;
+        public event Action Pressed;
+        public event Action<Point> Clicked;
+
+        public TaskbarStrip()
+        {
+            timer.Tick += (s, e) => Tick();
+            shellHook = new ShellHookWindow(Probe);
+        }
+
+        public void Update(List<UsageCard> newCards, bool useEnglish, bool show)
+        {
+            cards = newCards;
+            english = useEnglish;
+            if (enabled != show)
+            {
+                enabled = show;
+                timer.Enabled = show;
+                occupied = null;
+                SetState(StripState.Pending);
+                if (show) Probe();
+                else CloseWindow();
+            }
+            Arrange();
+        }
+
+        void Tick()
+        {
+            TaskbarFrame current;
+            bool found = TaskbarProbe.TryGetFrame(out current);
+            bool lost = window != null && !window.Alive;
+            if (++ticks % TicksPerProbe == 0 || !found || lost || !current.SameAs(frame)) Probe();
+        }
+
+        async void Probe()
+        {
+            if (!enabled) return;
+            if (probing) { probeAgain = true; return; }
+            probing = true;
+            try
+            {
+                do
+                {
+                    probeAgain = false;
+                    TaskbarFrame current;
+                    if (!TaskbarProbe.TryGetFrame(out current))
+                    {
+                        CloseWindow();
+                        occupied = null;
+                        SetState(StripState.NoRoom);
+                        break;
+                    }
+                    var spans = await Task.Run(() => TaskbarProbe.ReadOccupied(current));
+                    if (!enabled) break;
+                    if (spans == null) continue;
+                    frame = current;
+                    occupied = spans;
+                    Arrange();
+                } while (probeAgain);
+            }
+            catch (Exception ex) { DebugLog.Write("taskbar-error.txt", ex.ToString()); }
+            finally { probing = false; }
+        }
+
+        void Arrange()
+        {
+            if (!enabled || occupied == null || cards.Count == 0) return;
+            float scale = frame.Dpi / 96f;
+            int rightMargin = (int)Math.Round(MarginUnits * scale);
+            int leftMargin = (int)Math.Round((ButtonReserveUnits + (State == StripState.NoRoom ? ReturnMarginUnits : 0)) * scale);
+            var bar = new Span(frame.Bounds.Left, frame.Bounds.Right);
+            foreach (StripDensity density in Enum.GetValues(typeof(StripDensity)))
+            {
+                int width = TaskbarStripRenderer.MeasureWidth(cards, frame.Bounds.Height, scale, density, english);
+                int left;
+                if (!TaskbarSlots.TryFind(bar, occupied, width, leftMargin, rightMargin, out left)) continue;
+                try
+                {
+                    Show(new Rectangle(left - frame.Bounds.Left, 0, width, frame.Bounds.Height), scale, density);
+                    return;
+                }
+                catch (System.ComponentModel.Win32Exception ex)
+                {
+                    DebugLog.Write("taskbar-error.txt", ex.ToString());
+                    break;
+                }
+            }
+            CloseWindow();
+            SetState(StripState.NoRoom);
+        }
+
+        void Show(Rectangle bounds, float scale, StripDensity density)
+        {
+            if (window != null && (!window.Alive || window.Taskbar != frame.Handle)) CloseWindow();
+            if (window == null)
+            {
+                window = new StripWindow(frame.Handle, bounds);
+                window.Pressed += () => { var handler = Pressed; if (handler != null) handler(); };
+                window.Clicked += p => { var handler = Clicked; if (handler != null) handler(new Point(p.X, frame.Bounds.Top)); };
+            }
+            window.Place(bounds);
+
+            Theme theme = Theme.Current;
+            string key = string.Join("/", cards.Select(c => c.Key)) + "|" + bounds.Size + "|" + scale + "|" + density + "|" + english + "|" + theme.IsLight;
+            if (key != renderedKey)
+            {
+                using (var bitmap = TaskbarStripRenderer.Render(cards, bounds.Height, scale, density, english, theme))
+                    window.SetImage(bitmap);
+                renderedKey = key;
+            }
+            SetState(StripState.Shown);
+        }
+
+        void SetState(StripState state)
+        {
+            if (State == state) return;
+            State = state;
+            var handler = StateChanged;
+            if (handler != null) handler();
+        }
+
+        void CloseWindow()
+        {
+            renderedKey = null;
+            if (window == null) return;
+            window.Close();
+            window = null;
+        }
+
+        public void Dispose()
+        {
+            enabled = false;
+            timer.Dispose();
+            shellHook.Dispose();
+            CloseWindow();
+        }
+
+        sealed class StripWindow : NativeWindow
+        {
+            const int WS_CHILD = 0x40000000, WS_VISIBLE = 0x10000000, WS_CLIPSIBLINGS = 0x04000000;
+            const int WS_EX_LAYERED = 0x80000, WS_EX_NOACTIVATE = 0x8000000, WS_EX_TOOLWINDOW = 0x80;
+            const int WM_MOUSEACTIVATE = 0x21, WM_LBUTTONUP = 0x202, WM_RBUTTONUP = 0x205;
+            const int MA_NOACTIVATE = 3;
+            const uint SWP_NOACTIVATE = 0x10, SWP_SHOWWINDOW = 0x40;
+
+            [StructLayout(LayoutKind.Sequential)] struct NativePoint { public int X, Y; }
+            [StructLayout(LayoutKind.Sequential)] struct NativeSize { public int Width, Height; }
+            [StructLayout(LayoutKind.Sequential, Pack = 1)]
+            struct BlendFunction { public byte Operation, Flags, SourceAlpha, AlphaFormat; }
+
+            [DllImport("user32.dll")] static extern bool IsWindow(IntPtr window);
+            [DllImport("user32.dll")] static extern bool SetWindowPos(IntPtr window, IntPtr after, int x, int y, int width, int height, uint flags);
+            [DllImport("user32.dll", SetLastError = true)]
+            static extern bool UpdateLayeredWindow(IntPtr window, IntPtr screen, IntPtr position, ref NativeSize size,
+                IntPtr source, ref NativePoint sourcePosition, uint colorKey, ref BlendFunction blend, uint flags);
+            [DllImport("user32.dll")] static extern IntPtr GetDC(IntPtr window);
+            [DllImport("user32.dll")] static extern int ReleaseDC(IntPtr window, IntPtr dc);
+            [DllImport("gdi32.dll")] static extern IntPtr CreateCompatibleDC(IntPtr dc);
+            [DllImport("gdi32.dll")] static extern bool DeleteDC(IntPtr dc);
+            [DllImport("gdi32.dll")] static extern IntPtr SelectObject(IntPtr dc, IntPtr obj);
+            [DllImport("gdi32.dll")] static extern bool DeleteObject(IntPtr obj);
+
+            public readonly IntPtr Taskbar;
+            public event Action Pressed;
+            public event Action<Point> Clicked;
+
+            public StripWindow(IntPtr taskbar, Rectangle bounds)
+            {
+                Taskbar = taskbar;
+                CreateHandle(new CreateParams
+                {
+                    Caption = "Headroom Tray",
+                    Parent = taskbar,
+                    Style = WS_CHILD | WS_VISIBLE | WS_CLIPSIBLINGS,
+                    ExStyle = WS_EX_LAYERED | WS_EX_NOACTIVATE | WS_EX_TOOLWINDOW,
+                    X = bounds.X,
+                    Y = bounds.Y,
+                    Width = bounds.Width,
+                    Height = bounds.Height
+                });
+            }
+
+            // Explorer destroys the window along with the taskbar when it restarts.
+            public bool Alive
+            {
+                get { return Handle != IntPtr.Zero && IsWindow(Handle); }
+            }
+
+            public void Place(Rectangle bounds)
+            {
+                SetWindowPos(Handle, IntPtr.Zero, bounds.X, bounds.Y, bounds.Width, bounds.Height, SWP_NOACTIVATE | SWP_SHOWWINDOW);
+            }
+
+            public void SetImage(Bitmap bitmap)
+            {
+                IntPtr screen = GetDC(IntPtr.Zero);
+                IntPtr memory = CreateCompatibleDC(screen);
+                IntPtr image = bitmap.GetHbitmap(Color.FromArgb(0));
+                IntPtr previous = SelectObject(memory, image);
+                try
+                {
+                    var size = new NativeSize { Width = bitmap.Width, Height = bitmap.Height };
+                    var origin = new NativePoint();
+                    var blend = new BlendFunction { SourceAlpha = 255, AlphaFormat = 1 };
+                    if (!UpdateLayeredWindow(Handle, screen, IntPtr.Zero, ref size, memory, ref origin, 0, ref blend, 2))
+                        throw new System.ComponentModel.Win32Exception();
+                }
+                finally
+                {
+                    SelectObject(memory, previous);
+                    DeleteObject(image);
+                    DeleteDC(memory);
+                    ReleaseDC(IntPtr.Zero, screen);
+                }
+            }
+
+            public void Close()
+            {
+                if (Alive) DestroyHandle();
+                else ReleaseHandle();
+            }
+
+            protected override void WndProc(ref Message m)
+            {
+                if (m.Msg == WM_MOUSEACTIVATE)
+                {
+                    var pressed = Pressed;
+                    if (pressed != null) pressed();
+                    m.Result = (IntPtr)MA_NOACTIVATE;
+                    return;
+                }
+                if (m.Msg == WM_LBUTTONUP || m.Msg == WM_RBUTTONUP)
+                {
+                    var handler = Clicked;
+                    if (handler != null) handler(Cursor.Position);
+                    return;
+                }
+                base.WndProc(ref m);
+            }
+        }
+
+        // Reports opened and closed app windows, which add or remove taskbar buttons.
+        sealed class ShellHookWindow : NativeWindow, IDisposable
+        {
+            const int HSHELL_WINDOWCREATED = 1, HSHELL_WINDOWDESTROYED = 2;
+
+            [DllImport("user32.dll")] static extern bool RegisterShellHookWindow(IntPtr window);
+            [DllImport("user32.dll")] static extern bool DeregisterShellHookWindow(IntPtr window);
+            [DllImport("user32.dll", CharSet = CharSet.Unicode)] static extern int RegisterWindowMessage(string name);
+
+            readonly int shellMessage = RegisterWindowMessage("SHELLHOOK");
+            readonly Action changed;
+            // The taskbar lays out its buttons shortly after the notification.
+            readonly Timer settle = new Timer { Interval = 120 };
+
+            public ShellHookWindow(Action changed)
+            {
+                this.changed = changed;
+                settle.Tick += (s, e) => { settle.Stop(); changed(); };
+                CreateHandle(new CreateParams());
+                RegisterShellHookWindow(Handle);
+            }
+
+            protected override void WndProc(ref Message m)
+            {
+                if (m.Msg == shellMessage)
+                {
+                    int code = (int)(m.WParam.ToInt64() & 0x7FFF);
+                    if (code == HSHELL_WINDOWCREATED || code == HSHELL_WINDOWDESTROYED)
+                    {
+                        changed();
+                        settle.Stop();
+                        settle.Start();
+                    }
+                }
+                base.WndProc(ref m);
+            }
+
+            public void Dispose()
+            {
+                settle.Dispose();
+                DeregisterShellHookWindow(Handle);
+                DestroyHandle();
+            }
+        }
+    }
+}

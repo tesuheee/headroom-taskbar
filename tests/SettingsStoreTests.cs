@@ -13,7 +13,7 @@ namespace Headroom
             {
                 TestMissingFileCreatesDefault(dir);
                 TestLoadsJsonValues(dir);
-                TestLegacyMigration(dir);
+                TestSeedsFromExistingFile(dir);
                 TestInvalidJsonFallsBack(dir);
                 Console.WriteLine("SettingsStoreTests: passed");
             }
@@ -27,8 +27,7 @@ namespace Headroom
         {
             string path = Path.Combine(dir, "missing", "settings.json");
             var settings = SettingsStore.Load(path, null);
-            Equal("en", settings.Language, "default language");
-            Equal("claude-codex", settings.ServiceOrder, "default service order");
+            Equal("en", settings.MenuLanguage, "default language");
             True(File.Exists(path), "default settings file created");
         }
 
@@ -36,17 +35,13 @@ namespace Headroom
         {
             string path = Path.Combine(dir, "settings.json");
             File.WriteAllText(path, "{" +
-                "\"width\":900," +
-                "\"height\":200," +
                 "\"language\":\"ja\"," +
                 "\"normalIntervalMinutes\":20," +
                 "\"boostDurationMinutes\":40," +
                 "\"boostIntervalMinutes\":2," +
-                "\"alwaysOnTop\":true," +
+                "\"showInTaskbar\":false," +
                 "\"showCodex\":false," +
                 "\"showClaude\":true," +
-                "\"layoutMode\":\"vertical\"," +
-                "\"serviceOrder\":\"codex-claude\"," +
                 "\"codexLoginMethod\":\"auto\"," +
                 "\"claudeLoginMethod\":\"cli\"," +
                 "\"fiveHourResetMode\":\"time\"," +
@@ -56,17 +51,14 @@ namespace Headroom
                 "}");
 
             var settings = SettingsStore.Load(path, null);
-            Equal(900, settings.Width, "width");
-            Equal(200, settings.Height, "height");
-            Equal("ja", settings.Language, "language");
+            Equal("ja", settings.MenuLanguage, "menu language");
+            Equal("ja", settings.DisplayLanguage, "display language defaults to the menu language");
             Equal(20, settings.NormalIntervalMinutes, "normal interval");
             Equal(40, settings.BoostDurationMinutes, "boost duration");
             Equal(2, settings.BoostIntervalMinutes, "boost interval");
-            True(settings.AlwaysOnTop, "always on top");
+            True(!settings.ShowInTaskbar, "show in taskbar");
             True(!settings.ShowCodex, "show codex");
             True(settings.ShowClaude, "show claude");
-            Equal("vertical", settings.LayoutMode, "layout");
-            Equal("codex-claude", settings.ServiceOrder, "service order");
             Equal("auto", settings.CodexLoginMethod, "codex login");
             Equal("cli", settings.ClaudeLoginMethod, "claude login");
             Equal("time", settings.FiveHourResetMode, "5h reset mode");
@@ -74,21 +66,24 @@ namespace Headroom
             Equal(60, settings.WarningRemainingPercent, "warning threshold");
             Equal(25, settings.CriticalRemainingPercent, "critical threshold");
 
-            settings.Width = 777;
+            settings.DisplayLanguage = "en";
+            settings.NormalIntervalMinutes = 77;
             SettingsStore.Save(path, settings);
             var saved = SettingsStore.Load(path, null);
-            Equal(777, saved.Width, "saved width");
+            Equal("ja", saved.MenuLanguage, "saved menu language");
+            Equal("en", saved.DisplayLanguage, "saved display language");
+            Equal(77, saved.NormalIntervalMinutes, "saved interval");
         }
 
-        static void TestLegacyMigration(string dir)
+        static void TestSeedsFromExistingFile(string dir)
         {
             string target = Path.Combine(dir, "target", "settings.json");
-            string legacy = Path.Combine(dir, "legacy.json");
-            File.WriteAllText(legacy, "{\"language\":\"ja\",\"width\":888}");
-            var settings = SettingsStore.Load(target, legacy);
-            Equal("ja", settings.Language, "legacy language");
-            Equal(888, settings.Width, "legacy width");
-            True(File.Exists(target), "legacy copied");
+            string seed = Path.Combine(dir, "seed.json");
+            File.WriteAllText(seed, "{\"language\":\"ja\",\"width\":888,\"normalIntervalMinutes\":25}");
+            var settings = SettingsStore.Load(target, seed);
+            Equal("ja", settings.MenuLanguage, "seed language");
+            Equal(25, settings.NormalIntervalMinutes, "seed interval");
+            True(File.Exists(target), "seed copied");
         }
 
         static void TestInvalidJsonFallsBack(string dir)
@@ -96,8 +91,8 @@ namespace Headroom
             string path = Path.Combine(dir, "invalid.json");
             File.WriteAllText(path, "{invalid");
             var settings = SettingsStore.Load(path, null);
-            Equal("en", settings.Language, "invalid default language");
-            Equal(760, settings.Width, "invalid default width");
+            Equal("en", settings.MenuLanguage, "invalid default language");
+            Equal(15, settings.NormalIntervalMinutes, "invalid default interval");
         }
 
         static void True(bool value, string label)

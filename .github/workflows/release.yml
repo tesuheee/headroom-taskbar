@@ -19,6 +19,8 @@ jobs:
         shell: pwsh
         run: |
           $version = '${{ github.ref_name }}' -replace '^v', ''
+          $expected = (Get-Content VERSION -Raw).Trim()
+          if ($version -ne $expected) { throw "Tag v$version does not match VERSION ($expected)" }
           echo "version=$version" >> $env:GITHUB_OUTPUT
 
       - name: Build and package
@@ -28,5 +30,5 @@ jobs:
       - name: Create GitHub Release
         uses: softprops/action-gh-release@v2
         with:
-          files: releases/Headroom-v${{ steps.tag.outputs.version }}.zip
+          files: releases/HeadroomTray-v${{ steps.tag.outputs.version }}.zip
           generate_release_notes: true

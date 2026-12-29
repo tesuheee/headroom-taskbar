@@ -1,8 +1,8 @@
 $ErrorActionPreference = "Stop"
 
 $Root = Split-Path -Parent $PSScriptRoot
-$Out = Join-Path ([System.IO.Path]::GetTempPath()) "HeadroomTests"
-$Exe = Join-Path $Out "HeadroomTests.exe"
+$Out = Join-Path ([System.IO.Path]::GetTempPath()) "HeadroomTrayTests"
+$Exe = Join-Path $Out "HeadroomTrayTests.exe"
 $Csc = "C:\Windows\Microsoft.NET\Framework64\v4.0.30319\csc.exe"
 
 New-Item -ItemType Directory -Force -Path $Out | Out-Null
@@ -17,10 +17,14 @@ $Sources = @(
   (Join-Path $Root "src\UsageParsers.cs"),
   (Join-Path $Root "src\ResetTimes.cs"),
   (Join-Path $Root "src\RefreshPolicy.cs"),
+  (Join-Path $Root "src\UsagePresenter.cs"),
+  (Join-Path $Root "src\TaskbarSlots.cs"),
   (Join-Path $Root "tests\ParserTests.cs"),
   (Join-Path $Root "tests\CredentialStoreTests.cs"),
   (Join-Path $Root "tests\RefreshPolicyTests.cs"),
   (Join-Path $Root "tests\SettingsStoreTests.cs"),
+  (Join-Path $Root "tests\UsagePresenterTests.cs"),
+  (Join-Path $Root "tests\TaskbarSlotsTests.cs"),
   (Join-Path $Root "tests\TestRunner.cs")
 )
 

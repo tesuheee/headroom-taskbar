@@ -1,0 +1,179 @@
+using System;
+using System.Collections.Generic;
+using System.Drawing;
+using System.Drawing.Drawing2D;
+using System.Drawing.Imaging;
+using System.Drawing.Text;
+using System.Linq;
+
+namespace Headroom
+{
+    // Amount of detail in the strip, from the preferred form to the narrowest one.
+    enum StripDensity { Full, ShortBars, NoResetText }
+
+    // Draws one group per service straight onto the taskbar: its logo, then number, bar and reset time per window.
+    // Each column is as wide as the text it shows, so the gaps look equal in every language.
+    static class TaskbarStripRenderer
+    {
+        const float GroupGap = 20, EdgePadding = 6, RowMargin = 4, LogoSize = 20, LogoGap = 10, Gap = 8;
+        const float LabelSize = 11, NumberSize = 14.5f, ResetSize = 12, BarHeight = 7;
+
+        sealed class Style : IDisposable
+        {
+            public readonly float Scale, BarWidth;
+            public readonly Font Label, Number, Reset;
+            public readonly bool ShowReset;
+
+            public Style(float height, float scale, StripDensity density, bool english)
+            {
+                // Text shrinks with the row on taskbars that are lower than the standard 48 units.
+                float rowFit = Math.Min(1f, (height / scale - RowMargin * 2) / 40f);
+                Scale = scale;
+                Label = new Font("Segoe UI", LabelSize * scale * rowFit, FontStyle.Regular, GraphicsUnit.Pixel);
+                Number = new Font("Segoe UI", NumberSize * scale * rowFit, FontStyle.Bold, GraphicsUnit.Pixel);
+                Reset = new Font(english ? "Segoe UI" : "Yu Gothic UI", ResetSize * scale * rowFit, FontStyle.Regular, GraphicsUnit.Pixel);
+                BarWidth = (density == StripDensity.Full ? 56 : 34) * scale;
+                ShowReset = density != StripDensity.NoResetText;
+            }
+
+            public void Dispose()
+            {
+                Label.Dispose();
+                Number.Dispose();
+                Reset.Dispose();
+            }
+        }
+
+        struct Columns
+        {
+            public float Label, Number, Reset, Width;
+
+            public Columns(Graphics g, Style style, UsageCard card)
+            {
+                Label = Number = Reset = 0;
+                Width = (LogoSize + LogoGap) * style.Scale;
+                if (card.Rows.Length == 0)
+                {
+                    Width += MeasureText(g, card.Message, style.Reset);
+                    return;
+                }
+                Label = card.Rows.Max(r => MeasureText(g, r.Label, style.Label));
+                Number = card.Rows.Max(r => MeasureText(g, r.Percent + "%", style.Number));
+                if (style.ShowReset) Reset = card.Rows.Max(r => MeasureText(g, r.Reset, style.Reset));
+                Width += Label + Number + style.BarWidth + Gap * 2 * style.Scale;
+                if (Reset > 0) Width += Gap * style.Scale + Reset;
+            }
+        }
+
+        public static int MeasureWidth(IList<UsageCard> cards, int height, float scale, StripDensity density, bool english)
+        {
+            using (var bitmap = new Bitmap(1, 1))
+            using (var g = Graphics.FromImage(bitmap))
+            using (var style = new Style(height, scale, density, english))
+                return (int)Math.Ceiling(cards.Sum(c => new Columns(g, style, c).Width)
+                    + ((cards.Count - 1) * GroupGap + EdgePadding * 2) * scale);
+        }
+
+        public static Bitmap Render(IList<UsageCard> cards, int height, float scale, StripDensity density, bool english, Theme theme)
+        {
+            var bitmap = new Bitmap(MeasureWidth(cards, height, scale, density, english), height, PixelFormat.Format32bppArgb);
+            using (var g = Graphics.FromImage(bitmap))
+            using (var style = new Style(height, scale, density, english))
+            {
+                // Fully transparent pixels of a layered window let clicks through to the taskbar.
+                g.Clear(Color.FromArgb(1, 0, 0, 0));
+                g.SmoothingMode = SmoothingMode.AntiAlias;
+                g.TextRenderingHint = TextRenderingHint.AntiAliasGridFit;
+                float x = EdgePadding * scale;
+                foreach (var card in cards)
+                {
+                    var columns = new Columns(g, style, card);
+                    DrawCard(g, style, columns, card, new RectangleF(x, RowMargin * scale, columns.Width, height - RowMargin * 2 * scale), theme);
+                    x += columns.Width + GroupGap * scale;
+                }
+            }
+            return bitmap;
+        }
+
+        static void DrawCard(Graphics g, Style style, Columns columns, UsageCard card, RectangleF r, Theme theme)
+        {
+            float s = style.Scale;
+            float logo = LogoSize * s;
+            ServiceLogo.Draw(g, card.Name, new RectangleF(r.X, r.Y + (r.Height - logo) / 2, logo, logo), theme);
+            float x = r.X + logo + LogoGap * s;
+
+            if (card.Rows.Length == 0)
+            {
+                DrawText(g, card.Message, style.Reset, theme.Text, x, r.Y, r.Height);
+                return;
+            }
+
+            float inset = 2 * s;
+            float rowHeight = (r.Height - inset * 2) / 2;
+            float y = r.Y + (r.Height - rowHeight * card.Rows.Length) / 2;
+            foreach (var row in card.Rows)
+            {
+                DrawRow(g, style, columns, card, row, x, y, rowHeight, theme);
+                y += rowHeight;
+            }
+        }
+
+        static void DrawRow(Graphics g, Style style, Columns columns, UsageCard card, UsageRow row, float x, float y, float height, Theme theme)
+        {
+            float s = style.Scale;
+            Color soft = row.Level == UsageLevel.Inactive ? theme.FaintText : theme.SoftText;
+
+            DrawText(g, row.Label, style.Label, soft, x, y, height);
+            x += columns.Label + Gap * s;
+
+            string number = row.Percent + "%";
+            DrawText(g, number, style.Number, theme.NumberColor(row.Level), x + columns.Number - MeasureText(g, number, style.Number), y, height);
+            x += columns.Number + Gap * s;
+
+            float barHeight = (float)Math.Round(BarHeight * s);
+            DrawBar(g, new RectangleF(x, (float)Math.Round(y + (height - barHeight) / 2), style.BarWidth, barHeight),
+                row.Percent, Theme.BarColor(row.Level, card.Accent), theme);
+            x += style.BarWidth + Gap * s;
+
+            if (columns.Reset > 0) DrawText(g, row.Reset, style.Reset, soft, x, y, height);
+        }
+
+        static void DrawBar(Graphics g, RectangleF r, int percent, Color color, Theme theme)
+        {
+            using (var track = Shapes.RoundedRect(r, r.Height / 2))
+            using (var trackBrush = new SolidBrush(theme.Track))
+                g.FillPath(trackBrush, track);
+            if (percent <= 0) return;
+
+            var fill = new RectangleF(r.X, r.Y, Math.Max(r.Height, r.Width * Math.Min(100, percent) / 100f), r.Height);
+            using (var path = Shapes.RoundedRect(fill, r.Height / 2))
+            using (var brush = new LinearGradientBrush(new RectangleF(fill.X, fill.Y - 1, fill.Width, fill.Height + 2),
+                Color.FromArgb(Math.Min(255, color.R + 40), Math.Min(255, color.G + 40), Math.Min(255, color.B + 40)), color, 90f))
+                g.FillPath(brush, path);
+        }
+
+        static void DrawText(Graphics g, string text, Font font, Color color, float x, float y, float height)
+        {
+            if (string.IsNullOrEmpty(text)) return;
+            using (var format = Format())
+            using (var brush = new SolidBrush(color))
+                g.DrawString(text, font, brush, new RectangleF(x, y, 10000, height), format);
+        }
+
+        static float MeasureText(Graphics g, string text, Font font)
+        {
+            if (string.IsNullOrEmpty(text)) return 0;
+            using (var format = Format())
+                return (float)Math.Ceiling(g.MeasureString(text, font, int.MaxValue, format).Width);
+        }
+
+        static StringFormat Format()
+        {
+            return new StringFormat(StringFormat.GenericTypographic)
+            {
+                LineAlignment = StringAlignment.Center,
+                FormatFlags = StringFormatFlags.NoWrap
+            };
+        }
+    }
+}
