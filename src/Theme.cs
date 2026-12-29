@@ -16,7 +16,8 @@ namespace Headroom
             FaintText = Color.FromArgb(142, 147, 160),
             Warning = Color.FromArgb(245, 190, 72),
             Critical = Color.FromArgb(255, 122, 112),
-            Track = Color.FromArgb(46, 255, 255, 255)
+            Track = Color.FromArgb(46, 255, 255, 255),
+            Divider = Color.FromArgb(56, 255, 255, 255)
         };
 
         public static readonly Theme Light = new Theme
@@ -30,7 +31,8 @@ namespace Headroom
             FaintText = Color.FromArgb(118, 121, 130),
             Warning = Color.FromArgb(150, 92, 0),
             Critical = Color.FromArgb(196, 32, 32),
-            Track = Color.FromArgb(38, 0, 0, 0)
+            Track = Color.FromArgb(38, 0, 0, 0),
+            Divider = Color.FromArgb(48, 0, 0, 0)
         };
 
         public bool IsLight { get; private set; }
@@ -43,6 +45,7 @@ namespace Headroom
         public Color Warning { get; private set; }
         public Color Critical { get; private set; }
         public Color Track { get; private set; }
+        public Color Divider { get; private set; }
 
         public static Theme Current
         {

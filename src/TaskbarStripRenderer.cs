@@ -12,10 +12,11 @@ namespace Headroom
     enum StripDensity { Full, ShortBars, NoResetText }
 
     // Draws one group per service straight onto the taskbar: its logo, then number, bar and reset time per window.
+    // A faint vertical line separates the groups.
     // Each column is as wide as the text it shows, so the gaps look equal in every language.
     static class TaskbarStripRenderer
     {
-        const float GroupGap = 20, EdgePadding = 6, RowMargin = 4, LogoSize = 20, LogoGap = 10, Gap = 8;
+        const float GroupGap = 24, DividerHeight = 24, EdgePadding = 6, RowMargin = 4, LogoSize = 20, LogoGap = 10, Gap = 8;
         const float LabelSize = 11, NumberSize = 14.5f, ResetSize = 12, BarHeight = 7;
 
         sealed class Style : IDisposable
@@ -85,14 +86,23 @@ namespace Headroom
                 g.SmoothingMode = SmoothingMode.AntiAlias;
                 g.TextRenderingHint = TextRenderingHint.AntiAliasGridFit;
                 float x = EdgePadding * scale;
-                foreach (var card in cards)
+                for (int i = 0; i < cards.Count; i++)
                 {
-                    var columns = new Columns(g, style, card);
-                    DrawCard(g, style, columns, card, new RectangleF(x, RowMargin * scale, columns.Width, height - RowMargin * 2 * scale), theme);
+                    if (i > 0) DrawDivider(g, x - GroupGap * scale / 2, height, scale, theme);
+                    var columns = new Columns(g, style, cards[i]);
+                    DrawCard(g, style, columns, cards[i], new RectangleF(x, RowMargin * scale, columns.Width, height - RowMargin * 2 * scale), theme);
                     x += columns.Width + GroupGap * scale;
                 }
             }
             return bitmap;
+        }
+
+        static void DrawDivider(Graphics g, float x, int height, float scale, Theme theme)
+        {
+            int width = Math.Max(1, (int)Math.Round(scale));
+            int lineHeight = (int)Math.Round(Math.Min(DividerHeight * scale, height - RowMargin * 2 * scale));
+            using (var brush = new SolidBrush(theme.Divider))
+                g.FillRectangle(brush, new Rectangle((int)Math.Round(x - width / 2f), (height - lineHeight) / 2, width, lineHeight));
         }
 
         static void DrawCard(Graphics g, Style style, Columns columns, UsageCard card, RectangleF r, Theme theme)
