@@ -25,6 +25,7 @@ namespace Headroom
 
         readonly Timer timer = new Timer { Interval = TickMilliseconds };
         readonly ShellHookWindow shellHook;
+        readonly MoveWatcher trayWatcher;
         StripWindow window;
         List<UsageCard> cards = new List<UsageCard>();
         bool english;
@@ -45,6 +46,7 @@ namespace Headroom
         {
             timer.Tick += (s, e) => Tick();
             shellHook = new ShellHookWindow(Probe);
+            trayWatcher = new MoveWatcher(TrayMoved);
         }
 
         public void Update(List<UsageCard> newCards, bool useEnglish, bool show)
@@ -71,6 +73,20 @@ namespace Headroom
             if (++ticks % TicksPerProbe == 0 || !found || lost || !current.SameAs(frame)) Probe();
         }
 
+        // A new notification icon widens the notification area to the left. Make way at once; the probe follows.
+        void TrayMoved()
+        {
+            TaskbarFrame current;
+            if (!enabled || !TaskbarProbe.TryGetFrame(out current) || current.SameAs(frame)) return;
+            if (occupied != null && current.TrayLeft < frame.TrayLeft)
+            {
+                occupied.Add(new Span(current.TrayLeft, frame.Bounds.Right));
+                frame.TrayLeft = current.TrayLeft;
+                Arrange();
+            }
+            Probe();
+        }
+
         async void Probe()
         {
             if (!enabled) return;
@@ -94,6 +110,7 @@ namespace Headroom
                     if (spans == null) continue;
                     frame = current;
                     occupied = spans;
+                    trayWatcher.Watch(current.Tray);
                     Arrange();
                 } while (probeAgain);
             }
@@ -171,6 +188,7 @@ namespace Headroom
             enabled = false;
             timer.Dispose();
             shellHook.Dispose();
+            trayWatcher.Dispose();
             CloseWindow();
         }
 
@@ -275,6 +293,47 @@ namespace Headroom
                     return;
                 }
                 base.WndProc(ref m);
+            }
+        }
+
+        // Reports every move or resize of one window of another process.
+        sealed class MoveWatcher : IDisposable
+        {
+            const uint EVENT_OBJECT_LOCATIONCHANGE = 0x800B, WINEVENT_OUTOFCONTEXT = 0;
+
+            delegate void WinEventProc(IntPtr hook, uint eventType, IntPtr window, int objectId, int childId, uint thread, uint time);
+
+            [DllImport("user32.dll")]
+            static extern IntPtr SetWinEventHook(uint first, uint last, IntPtr module, WinEventProc callback, uint process, uint thread, uint flags);
+            [DllImport("user32.dll")] static extern bool UnhookWinEvent(IntPtr hook);
+            [DllImport("user32.dll")] static extern uint GetWindowThreadProcessId(IntPtr window, out uint process);
+
+            readonly WinEventProc callback;
+            IntPtr hook, watched;
+
+            public MoveWatcher(Action moved)
+            {
+                callback = (h, type, window, objectId, childId, thread, time) =>
+                {
+                    if (window == watched && objectId == 0) moved();
+                };
+            }
+
+            public void Watch(IntPtr window)
+            {
+                if (window == watched) return;
+                Dispose();
+                uint process;
+                uint thread = GetWindowThreadProcessId(window, out process);
+                if (thread == 0) return;
+                hook = SetWinEventHook(EVENT_OBJECT_LOCATIONCHANGE, EVENT_OBJECT_LOCATIONCHANGE, IntPtr.Zero, callback, process, thread, WINEVENT_OUTOFCONTEXT);
+                if (hook != IntPtr.Zero) watched = window;
+            }
+
+            public void Dispose()
+            {
+                if (hook != IntPtr.Zero) UnhookWinEvent(hook);
+                hook = watched = IntPtr.Zero;
             }
         }
 

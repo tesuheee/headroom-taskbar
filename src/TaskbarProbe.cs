@@ -11,6 +11,7 @@ namespace Headroom
     {
         public IntPtr Handle;
         public Rectangle Bounds;
+        public IntPtr Tray;
         public int TrayLeft;
         public int Dpi;
 
@@ -44,6 +45,7 @@ namespace Headroom
             if (trayWindow == IntPtr.Zero || !GetWindowRect(trayWindow, out tray)) return false;
 
             frame.Bounds = Rectangle.FromLTRB(bar.Left, bar.Top, bar.Right, bar.Bottom);
+            frame.Tray = trayWindow;
             frame.TrayLeft = tray.Left;
             frame.Dpi = Math.Max(96, GetDpiForWindow(frame.Handle));
             return frame.Bounds.Width > frame.Bounds.Height;
