@@ -23,15 +23,24 @@ namespace Headroom
 
         public static void Draw(Graphics g, string service, RectangleF box, Theme theme)
         {
-            bool claude = service == "Claude";
-            Color color = claude ? Color.FromArgb(217, 119, 87) : theme.IsLight ? Color.Black : Color.White;
-            using (var path = Parse(claude ? ClaudePath : service == "Muse" ? MusePath : OpenAIPath))
+            using (var path = Parse(service == "Claude" ? ClaudePath : service == "Muse" ? MusePath : OpenAIPath))
             using (var matrix = new Matrix(box.Width / ViewBox, 0, 0, box.Height / ViewBox, box.X, box.Y))
-            using (var brush = new SolidBrush(color))
+            using (var brush = LogoBrush(service, box, theme))
             {
                 path.Transform(matrix);
                 g.FillPath(brush, path);
             }
+        }
+
+        static Brush LogoBrush(string service, RectangleF box, Theme theme)
+        {
+            if (service == "Claude") return new SolidBrush(Color.FromArgb(217, 119, 87));
+            if (service == "Muse")
+                return new LinearGradientBrush(box, Color.FromArgb(0, 82, 230), Color.FromArgb(0, 125, 253), LinearGradientMode.ForwardDiagonal)
+                {
+                    WrapMode = WrapMode.TileFlipXY
+                };
+            return new SolidBrush(theme.IsLight ? Color.Black : Color.White);
         }
 
         static GraphicsPath Parse(string data)
