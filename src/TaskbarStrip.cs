@@ -24,6 +24,10 @@ namespace Headroom
         const int ReturnMarginUnits = 96;
 
         readonly Timer timer = new Timer { Interval = TickMilliseconds };
+        readonly Timer animationTimer = new Timer { Interval = 16 };
+        readonly System.Diagnostics.Stopwatch elapsed = new System.Diagnostics.Stopwatch();
+        BarAnimation animation;
+        Bitmap background;
         readonly ShellHookWindow shellHook;
         readonly MoveWatcher trayWatcher;
         StripWindow window;
@@ -40,10 +44,16 @@ namespace Headroom
         public StripState State { get; private set; }
         public event Action StateChanged;
         public event Action Pressed;
-        public event Action<Point> Clicked;
+        public event Action<Point, StripTarget?> Clicked;
+        List<StripTarget> targets = new List<StripTarget>();
 
         public TaskbarStrip()
         {
+            animationTimer.Tick += (s, e) =>
+            {
+                try { DrawFrame(Math.Min(1f, elapsed.ElapsedMilliseconds / 550f)); }
+                catch (System.ComponentModel.Win32Exception) { StopAnimation(); renderedKey = null; }
+            };
             timer.Tick += (s, e) => Tick();
             shellHook = new ShellHookWindow(Probe);
             trayWatcher = new MoveWatcher(TrayMoved);
@@ -63,6 +73,34 @@ namespace Headroom
                 else CloseWindow();
             }
             Arrange();
+        }
+
+        public void AnimateBars(bool used)
+        {
+            StopAnimation();
+            animation = new BarAnimation(used);
+            renderedKey = null;
+        }
+
+        // Reuse the measured layout and text while only the fills change.
+        void DrawFrame(float progress)
+        {
+            if (background == null || window == null || !window.Alive) { StopAnimation(); return; }
+            using (var bitmap = (Bitmap)background.Clone())
+            {
+                animation.Draw(bitmap, progress);
+                window.SetImage(bitmap);
+            }
+            if (progress >= 1) StopAnimation();
+        }
+
+        void StopAnimation()
+        {
+            animationTimer.Stop();
+            elapsed.Reset();
+            if (background != null) background.Dispose();
+            background = null;
+            animation = null;
         }
 
         void Tick()
@@ -152,7 +190,13 @@ namespace Headroom
             {
                 window = new StripWindow(frame.Handle, bounds);
                 window.Pressed += () => { var handler = Pressed; if (handler != null) handler(); };
-                window.Clicked += p => { var handler = Clicked; if (handler != null) handler(new Point(p.X, frame.Bounds.Top)); };
+                window.Clicked += (point, left) =>
+                {
+                    var handler = Clicked;
+                    if (handler == null) return;
+                    int index = left ? targets.FindIndex(t => t.Bounds.Contains(point)) : -1;
+                    handler(new Point(Cursor.Position.X, frame.Bounds.Top), index < 0 ? (StripTarget?)null : targets[index]);
+                };
             }
             window.Place(bounds);
 
@@ -160,8 +204,21 @@ namespace Headroom
             string key = string.Join("/", cards.Select(c => c.Key)) + "|" + bounds.Size + "|" + scale + "|" + density + "|" + english + "|" + theme.IsLight;
             if (key != renderedKey)
             {
-                using (var bitmap = TaskbarStripRenderer.Render(cards, bounds.Height, scale, density, english, theme))
-                    window.SetImage(bitmap);
+                var nextTargets = new List<StripTarget>();
+                if (background != null) StopAnimation();
+                var bitmap = TaskbarStripRenderer.Render(cards, bounds.Height, scale, density, english, theme, nextTargets, animation);
+                if (animation == null)
+                {
+                    using (bitmap) window.SetImage(bitmap);
+                }
+                else
+                {
+                    background = bitmap;
+                    DrawFrame(0);
+                    elapsed.Restart();
+                    animationTimer.Start();
+                }
+                targets = nextTargets;
                 renderedKey = key;
             }
             SetState(StripState.Shown);
@@ -177,6 +234,7 @@ namespace Headroom
 
         void CloseWindow()
         {
+            StopAnimation();
             renderedKey = null;
             if (window == null) return;
             window.Close();
@@ -190,6 +248,7 @@ namespace Headroom
             shellHook.Dispose();
             trayWatcher.Dispose();
             CloseWindow();
+            animationTimer.Dispose();
         }
 
         sealed class StripWindow : NativeWindow
@@ -219,7 +278,7 @@ namespace Headroom
 
             public readonly IntPtr Taskbar;
             public event Action Pressed;
-            public event Action<Point> Clicked;
+            public event Action<Point, bool> Clicked;
 
             public StripWindow(IntPtr taskbar, Rectangle bounds)
             {
@@ -289,7 +348,7 @@ namespace Headroom
                 if (m.Msg == WM_LBUTTONUP || m.Msg == WM_RBUTTONUP)
                 {
                     var handler = Clicked;
-                    if (handler != null) handler(Cursor.Position);
+                    if (handler != null) handler(new Point(unchecked((int)m.LParam.ToInt64())), m.Msg == WM_LBUTTONUP);
                     return;
                 }
                 base.WndProc(ref m);

@@ -11,6 +11,53 @@ namespace Headroom
     // Amount of detail in the strip, from the preferred form to the narrowest one.
     enum StripDensity { Full, ShortBars, NoResetText }
 
+    sealed class BarAnimation
+    {
+        readonly float start;
+        readonly List<Action<Graphics, float>> bars = new List<Action<Graphics, float>>();
+
+        public BarAnimation(bool used)
+        {
+            start = used ? 0 : 100;
+        }
+
+        public float Value(int percent, float progress)
+        {
+            return percent + (start - percent) * (1 - progress) * (1 - progress);
+        }
+
+        public void Add(Action<Graphics, float> draw) { bars.Add(draw); }
+
+        public void Draw(Bitmap bitmap, float progress)
+        {
+            using (var g = Graphics.FromImage(bitmap))
+            {
+                g.SmoothingMode = SmoothingMode.AntiAlias;
+                foreach (var bar in bars) bar(g, progress);
+            }
+        }
+    }
+
+    struct StripTarget
+    {
+        public RectangleF Bounds;
+        public string Service;
+        public string ResetLabel;
+
+        public void Toggle(AppSettings settings)
+        {
+            if (ResetLabel == null)
+            {
+                bool used = !settings.ShowsUsed(Service);
+                settings.ClaudeShowUsed = settings.CodexShowUsed = settings.MuseShowUsed = used;
+                return;
+            }
+
+            string mode = ResetLabel == "5h" ? settings.FiveHourResetMode : settings.WeeklyResetMode;
+            settings.FiveHourResetMode = settings.WeeklyResetMode = mode == "relative" ? "time" : "relative";
+        }
+    }
+
     // Draws one group per service straight onto the taskbar: its logo, then number, bar and reset time per window.
     // A faint vertical line separates the groups.
     // Each column is as wide as the text it shows, so the gaps look equal in every language.
@@ -75,7 +122,7 @@ namespace Headroom
                     + ((cards.Count - 1) * GroupGap + EdgePadding * 2) * scale);
         }
 
-        public static Bitmap Render(IList<UsageCard> cards, int height, float scale, StripDensity density, bool english, Theme theme)
+        public static Bitmap Render(IList<UsageCard> cards, int height, float scale, StripDensity density, bool english, Theme theme, List<StripTarget> targets, BarAnimation animation = null)
         {
             var bitmap = new Bitmap(MeasureWidth(cards, height, scale, density, english), height, PixelFormat.Format32bppArgb);
             using (var g = Graphics.FromImage(bitmap))
@@ -90,7 +137,7 @@ namespace Headroom
                 {
                     if (i > 0) DrawDivider(g, x - GroupGap * scale / 2, height, scale, theme);
                     var columns = new Columns(g, style, cards[i]);
-                    DrawCard(g, style, columns, cards[i], new RectangleF(x, RowMargin * scale, columns.Width, height - RowMargin * 2 * scale), theme);
+                    DrawCard(g, style, columns, cards[i], new RectangleF(x, RowMargin * scale, columns.Width, height - RowMargin * 2 * scale), theme, targets, animation);
                     x += columns.Width + GroupGap * scale;
                 }
             }
@@ -105,7 +152,7 @@ namespace Headroom
                 g.FillRectangle(brush, new Rectangle((int)Math.Round(x - width / 2f), (height - lineHeight) / 2, width, lineHeight));
         }
 
-        static void DrawCard(Graphics g, Style style, Columns columns, UsageCard card, RectangleF r, Theme theme)
+        static void DrawCard(Graphics g, Style style, Columns columns, UsageCard card, RectangleF r, Theme theme, List<StripTarget> targets, BarAnimation animation = null)
         {
             float s = style.Scale;
             float logo = LogoSize * s;
@@ -123,12 +170,21 @@ namespace Headroom
             float y = r.Y + (r.Height - rowHeight * card.Rows.Length) / 2;
             foreach (var row in card.Rows)
             {
-                DrawRow(g, style, columns, card, row, x, y, rowHeight, theme);
+                float start = x + columns.Label + Gap * s / 2;
+                float end = start + columns.Number + style.BarWidth + 2 * Gap * s;
+                targets.Add(new StripTarget {
+                    Bounds = new RectangleF(start, y, end - start, rowHeight), Service = card.Name
+                });
+                if (columns.Reset > 0 && row.HasResetTime)
+                    targets.Add(new StripTarget {
+                        Bounds = new RectangleF(end, y, r.Right - end, rowHeight), ResetLabel = row.Label
+                    });
+                DrawRow(g, style, columns, card, row, x, y, rowHeight, theme, animation);
                 y += rowHeight;
             }
         }
 
-        static void DrawRow(Graphics g, Style style, Columns columns, UsageCard card, UsageRow row, float x, float y, float height, Theme theme)
+        static void DrawRow(Graphics g, Style style, Columns columns, UsageCard card, UsageRow row, float x, float y, float height, Theme theme, BarAnimation animation)
         {
             float s = style.Scale;
             Color soft = row.Level == UsageLevel.Inactive ? theme.FaintText : theme.SoftText;
@@ -141,14 +197,16 @@ namespace Headroom
             x += columns.Number + Gap * s;
 
             float barHeight = (float)Math.Round(BarHeight * s);
-            DrawBar(g, new RectangleF(x, (float)Math.Round(y + (height - barHeight) / 2), style.BarWidth, barHeight),
-                row.Percent, Theme.BarColor(row.Level, card.Accent), theme);
+            var rect = new RectangleF(x, (float)Math.Round(y + (height - barHeight) / 2), style.BarWidth, barHeight);
+            Color color = Theme.BarColor(row.Level, card.Accent);
+            if (animation == null) DrawBar(g, rect, row.Percent, color, theme);
+            else animation.Add((canvas, progress) => DrawBar(canvas, rect, animation.Value(row.Percent, progress), color, theme));
             x += style.BarWidth + Gap * s;
 
             if (columns.Reset > 0) DrawText(g, row.Reset, style.Reset, soft, x, y, height);
         }
 
-        static void DrawBar(Graphics g, RectangleF r, int percent, Color color, Theme theme)
+        static void DrawBar(Graphics g, RectangleF r, float percent, Color color, Theme theme)
         {
             using (var track = Shapes.RoundedRect(r, r.Height / 2))
             using (var trackBrush = new SolidBrush(theme.Track))

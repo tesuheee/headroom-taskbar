@@ -1,6 +1,7 @@
 using System;
 using System.Drawing;
 using System.IO;
+using System.Threading.Tasks;
 
 namespace Headroom
 {
@@ -250,9 +251,19 @@ namespace Headroom
             CopyFrom(new AppSettings());
         }
 
+        // Queue UI snapshots in order so disk I/O never holds up Explorer input.
+        Task pendingSave = Task.FromResult(0);
+
         public void Save()
         {
-            SettingsStore.Save(SettingsPath, this);
+            var snapshot = new AppSettings();
+            snapshot.CopyFrom(this);
+            pendingSave = pendingSave.ContinueWith(_ => SettingsStore.Save(SettingsPath, snapshot), TaskScheduler.Default);
+        }
+
+        public void FlushSaves()
+        {
+            pendingSave.Wait();
         }
     }
 }

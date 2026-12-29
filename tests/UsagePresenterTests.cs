@@ -18,6 +18,7 @@ namespace Headroom
             TestResetText();
             TestTooltipLength();
             TestCardRows();
+            TestStripTargets();
             TestCardExhausted();
             TestCardWithoutValues();
             TestAdditionalTokens();
@@ -126,6 +127,43 @@ namespace Headroom
             Equal(1, UsagePresenter.Card(Service(null, 40), new AppSettings(), Now).Rows.Length, "weekly only card");
         }
 
+        static void TestStripTargets()
+        {
+            var settings = new AppSettings();
+            var service = Service(28, 55);
+            service.Data.FiveHourReset = "2026/5/22 15:53";
+            service.Data.WeeklyReset = "2026/5/26 13:00";
+            var cards = new[] { UsagePresenter.Card(service, settings, Now) };
+            var used = new BarAnimation(true);
+            var remaining = new BarAnimation(false);
+            Equal(0f, used.Value(40, 0), "used starts empty");
+            Equal(100f, remaining.Value(40, 0), "remaining starts full");
+            Equal(30f, used.Value(40, .5f), "used grows");
+            Equal(55f, remaining.Value(40, .5f), "remaining shrinks");
+            Equal(40f, remaining.Value(40, 1), "remaining settles");
+            Equal(40f, used.Value(40, 1), "used settles");
+            var targets = new System.Collections.Generic.List<StripTarget>();
+            using (TaskbarStripRenderer.Render(cards, 48, 1, StripDensity.Full, true, Theme.Dark, targets))
+            {
+                Equal(4, targets.Count, "two values and two reset times");
+                targets[0].Toggle(settings);
+                Equal(28, UsagePresenter.Card(service, settings, Now).Rows[0].Percent, "used");
+                Equal(true, settings.CodexShowUsed && settings.ClaudeShowUsed && settings.MuseShowUsed, "all services used");
+                targets[2].Toggle(settings);
+                Equal(false, settings.CodexShowUsed || settings.ClaudeShowUsed || settings.MuseShowUsed, "all services remaining");
+                settings.WeeklyResetMode = "relative";
+                targets[1].Toggle(settings);
+                Equal("time", settings.FiveHourResetMode, "5h clock");
+                Equal("time", settings.WeeklyResetMode, "weekly follows 5h");
+                targets[3].Toggle(settings);
+                Equal("relative", settings.WeeklyResetMode, "weekly countdown");
+                Equal("relative", settings.FiveHourResetMode, "5h follows weekly");
+            }
+            targets.Clear();
+            using (TaskbarStripRenderer.Render(cards, 48, 1, StripDensity.NoResetText, true, Theme.Dark, targets))
+                Equal(2, targets.Count, "hidden times have no target");
+        }
+
         static void TestAdditionalTokens()
         {
             var settings = new AppSettings { DisplayLanguage = "ja" };
@@ -134,6 +172,7 @@ namespace Headroom
 
             var rows = UsagePresenter.Card(service, settings, DateTime.Now).Rows;
             Equal(2, rows.Length, "weekly and additional rows");
+            Equal(false, rows[1].HasResetTime, "tokens have no reset");
             Equal("+", rows[1].Label, "additional label");
             Equal(33, rows[1].Percent, "additional percent");
             Equal("9.8億", rows[1].Reset, "additional tokens");

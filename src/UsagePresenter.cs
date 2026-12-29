@@ -25,6 +25,7 @@ namespace Headroom
         public int Percent;
         public UsageLevel Level;
         public string Reset;
+        public bool HasResetTime;
     }
 
     // One service in the taskbar strip: its quota windows, or a message when there are no values.
@@ -130,8 +131,15 @@ namespace Headroom
                 Label = label,
                 Percent = percent,
                 Level = level,
+                HasResetTime = !notStarted && IsFutureReset(reset, now),
                 Reset = notStarted ? (english ? "Not started" : "未開始") : ShortResetText(reset, mode, english, now)
             };
+        }
+
+        static bool IsFutureReset(string raw, DateTime now)
+        {
+            DateTime target;
+            return !string.IsNullOrWhiteSpace(raw) && ResetTimes.TryParseTarget(raw, now, true, out target) && target > now;
         }
 
         public static UsageLevel Level(int? remaining, AppSettings settings)

@@ -37,7 +37,7 @@ namespace Headroom
             monitor.Changed += UpdateDisplay;
             strip.StateChanged += UpdateDisplay;
             strip.Pressed += () => menuOpenOnPress = menu.Visible;
-            strip.Clicked += ToggleMenu;
+            strip.Clicked += HandleStripClick;
             clock.Tick += (s, e) => UpdateDisplay();
             clock.Start();
             monitor.Problem += ShowProblem;
@@ -77,11 +77,18 @@ namespace Headroom
         [DllImport("user32.dll")] static extern bool SetForegroundWindow(IntPtr window);
 
         // Pressing the button already closes an open menu, so the release must not open it again.
-        void ToggleMenu(Point position)
+        void HandleStripClick(Point position, StripTarget? target)
         {
             bool wasOpen = menuOpenOnPress;
             menuOpenOnPress = false;
             if (wasOpen) menu.Close();
+            else if (target.HasValue)
+            {
+                target.Value.Toggle(settings);
+                if (target.Value.ResetLabel == null) strip.AnimateBars(settings.ShowsUsed(target.Value.Service));
+                settings.Save();
+                UpdateDisplay();
+            }
             else ShowMenu(position);
         }
 
@@ -419,6 +426,7 @@ namespace Headroom
                 icon.Notify.Dispose();
             }
             monitor.Dispose();
+            settings.FlushSaves();
             base.ExitThreadCore();
         }
     }
