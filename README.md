@@ -20,10 +20,17 @@ Supported services:
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/images/usage-dark.png">
-  <img src="docs/images/usage-light.png" width="663" alt="Claude, Codex and Muse usage in the taskbar: percentage, bar and time until reset for each window">
+  <img src="docs/images/usage-light.png" width="880" alt="Claude, Codex, Muse and Gemini usage in the taskbar: percentage, bar and time until reset for each window">
 </picture>
 
-Claude and Codex appear side by side, left of the notification area. The Claude logo with blue bars is Claude Code, the OpenAI logo with green bars is Codex. Muse (purple bars) and Gemini (cyan bars) can be added, see below. Change the order with `Display > Order`. Text colors follow the light or dark taskbar.
+The services appear side by side, left of the notification area:
+
+- Claude logo, blue bars: Claude Code
+- OpenAI logo, green bars: Codex
+- Muse logo, purple bars: [Muse](#muse)
+- Gemini logo, cyan bars: [Gemini](#gemini)
+
+Claude Code and Codex are shown at first. Choose the services in the `Display` menu and their order with `Display > Order`. Text colors follow the light or dark taskbar.
 
 | Display | Meaning |
 |---|---|

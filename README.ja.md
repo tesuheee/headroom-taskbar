@@ -20,10 +20,17 @@ Headroom Taskbar は、AI の残量を Windows 11 のタスクバーの中に常
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/images/usage-dark.png">
-  <img src="docs/images/usage-light.png" width="663" alt="タスクバーに並んだ Claude、Codex、Muse の使用量。枠ごとの残量、線、リセットまでの残り時間">
+  <img src="docs/images/usage-light.png" width="880" alt="タスクバーに並んだ Claude、Codex、Muse、Gemini の使用量。枠ごとの残量、線、リセットまでの残り時間">
 </picture>
 
-通知領域の左に、Claude と Codex を並べて表示します。Claude のロゴと青い線が Claude Code、OpenAI のロゴと緑の線が Codex です。Muse（紫の線）と Gemini（水色の線）も追加できます（後述）。並び順は `表示 > 並び順` で変えられます。文字の色は、タスクバーの明るさ（ライト / ダーク）に合わせて変わります。
+通知領域の左に、各サービスを並べて表示します。
+
+- Claude のロゴと青い線: Claude Code
+- OpenAI のロゴと緑の線: Codex
+- Muse のロゴと紫の線: [Muse](#muse)
+- Gemini のロゴと水色の線: [Gemini](#gemini)
+
+初期状態では Claude Code と Codex を表示します。表示するサービスは `表示` メニューで、並び順は `表示 > 並び順` で選べます。文字の色は、タスクバーの明るさ（ライト / ダーク）に合わせて変わります。
 
 | 表示 | 意味 |
 |---|---|
