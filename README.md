@@ -9,6 +9,7 @@ Supported services:
 - Codex
 - Claude Code
 - Muse
+- Gemini
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/images/taskbar-dark.png">
@@ -22,7 +23,7 @@ Supported services:
   <img src="docs/images/usage-light.png" width="663" alt="Claude, Codex and Muse usage in the taskbar: percentage, bar and time until reset for each window">
 </picture>
 
-Claude and Codex appear side by side, left of the notification area. The Claude logo with blue bars is Claude Code, the OpenAI logo with green bars is Codex. Muse (purple bars) can be added, see below. Text colors follow the light or dark taskbar.
+Claude and Codex appear side by side, left of the notification area. The Claude logo with blue bars is Claude Code, the OpenAI logo with green bars is Codex. Muse (purple bars) and Gemini (cyan bars) can be added, see below. Text colors follow the light or dark taskbar.
 
 | Display | Meaning |
 |---|---|
@@ -53,14 +54,22 @@ Switch with `Display > Show as notification icons`. Windows 10 always uses this 
 
 Muse has no 5-hour window and no official usage API. The app reads the value behind the site's settings dialog, so a change to muse.ai can break it. Muse refreshes at most every 5 minutes and needs the [WebView2 runtime](https://developer.microsoft.com/microsoft-edge/webview2/), which is part of Windows 11.
 
-This is an unofficial app, not affiliated with Anthropic, OpenAI or Meta. The logos are trademarks of their owners.
+## Gemini
+
+`Display > Show Gemini` adds the 5-hour and weekly limits of the Gemini app, the values on [gemini.google.com/usage](https://gemini.google.com/usage). They are separate from the quotas of Gemini CLI, Antigravity and the Gemini API. Choose `Log in…` and sign in to Google in the window that opens. As with Muse, the session stays in a browser profile of this app, which reads neither the password nor the cookies, and `Log out` clears the profile.
+
+There is no official usage API, so a change to the site can break it. Gemini refreshes at most every 5 minutes and needs the WebView2 runtime.
+
+## Trademarks
+
+This is an unofficial app, not affiliated with Anthropic, OpenAI, Meta or Google. The logos are trademarks of their owners.
 
 ## Menu
 
 - **Refresh now** / **Boost** (frequent refresh for a limited time)
 - **Display**: location, visible services, display language, remaining / used, reset as time left / clock time
 - **Refresh interval**, **Warning thresholds**
-- **Claude / Codex / Muse account**: log in, log out; for Claude and Codex also the login method (Browser OAuth / CLI / Auto)
+- **Claude / Codex / Muse / Gemini account**: log in, log out; for Claude and Codex also the login method (Browser OAuth / CLI / Auto)
 - **Start with Windows**
 - **Menu language**: independent of the display language
 
@@ -72,7 +81,7 @@ This is an unofficial app, not affiliated with Anthropic, OpenAI or Meta. The lo
 
 - Credentials: `%USERPROFILE%\.claude\.credentials.json` and `%USERPROFILE%\.codex\auth.json`, shared with each CLI
 - Settings: `%LOCALAPPDATA%\HeadroomTaskbar\settings.json`, seeded on first launch from the settings of version 1.0.0 (`HeadroomTray`) or Headroom, if present
-- Muse sign-in: `%LOCALAPPDATA%\HeadroomTaskbar\muse-browser`
+- Muse and Gemini sign-in: `%LOCALAPPDATA%\HeadroomTaskbar\muse-browser` and `gemini-browser`
 - Logs: `%USERPROFILE%\.headroom-taskbar`
 
 It can run alongside Headroom; each app then queries the usage APIs on its own.

@@ -9,6 +9,7 @@ Headroom Taskbar は、AI の残量を Windows 11 のタスクバーの中に常
 - Codex
 - Claude Code
 - Muse
+- Gemini
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/images/taskbar-dark.png">
@@ -22,7 +23,7 @@ Headroom Taskbar は、AI の残量を Windows 11 のタスクバーの中に常
   <img src="docs/images/usage-light.png" width="663" alt="タスクバーに並んだ Claude、Codex、Muse の使用量。枠ごとの残量、線、リセットまでの残り時間">
 </picture>
 
-通知領域の左に、Claude と Codex を並べて表示します。Claude のロゴと青い線が Claude Code、OpenAI のロゴと緑の線が Codex です。Muse（紫の線）も追加できます（後述）。文字の色は、タスクバーの明るさ（ライト / ダーク）に合わせて変わります。
+通知領域の左に、Claude と Codex を並べて表示します。Claude のロゴと青い線が Claude Code、OpenAI のロゴと緑の線が Codex です。Muse（紫の線）と Gemini（水色の線）も追加できます（後述）。文字の色は、タスクバーの明るさ（ライト / ダーク）に合わせて変わります。
 
 | 表示 | 意味 |
 |---|---|
@@ -53,14 +54,22 @@ Headroom Taskbar は、AI の残量を Windows 11 のタスクバーの中に常
 
 Muse には5時間枠と公式の使用量 API がありません。サイトの設定画面が使う値を読み取るため、muse.ai の変更で取得できなくなることがあります。更新は最短5分間隔です。Windows 11 に標準で入っている [WebView2 ランタイム](https://developer.microsoft.com/microsoft-edge/webview2/)が必要です。
 
-このアプリは非公式で、Anthropic、OpenAI、Meta とは関係ありません。ロゴは各社の商標です。
+## Gemini
+
+`表示 > Gemini を表示` で、Gemini アプリの5時間枠と週間枠を追加できます。[gemini.google.com/usage](https://gemini.google.com/usage) に表示される値で、Gemini CLI、Antigravity、Gemini API の使用枠とは別のものです。`ログイン…` を選び、開いたウィンドウで Google にサインインしてください。Muse と同じく、サインインの状態はこのアプリ専用のブラウザプロファイルに保存され、`ログアウト` で消去します。アプリがパスワードや Cookie を読み取ることはありません。
+
+公式の使用量 API がないため、サイトの変更で取得できなくなることがあります。更新は最短5分間隔で、WebView2 ランタイムが必要です。
+
+## 商標
+
+このアプリは非公式で、Anthropic、OpenAI、Meta、Google とは関係ありません。ロゴは各社の商標です。
 
 ## メニュー
 
 - **今すぐ更新** / **ブースト**（一定時間だけ高頻度で更新）
 - **表示**: 表示する場所、表示するサービス、表示の言語、残量 / 使用量、リセットの残り時間 / 時刻
 - **更新間隔**、**警告する残量**
-- **Claude / Codex / Muse アカウント**: ログイン、ログアウト。Claude と Codex はログイン方法（ブラウザOAuth / CLI / 自動）も選択
+- **Claude / Codex / Muse / Gemini アカウント**: ログイン、ログアウト。Claude と Codex はログイン方法（ブラウザOAuth / CLI / 自動）も選択
 - **Windows の起動時に開始**
 - **メニューの言語**: 表示の言語とは別に設定できます
 
@@ -72,7 +81,7 @@ Muse には5時間枠と公式の使用量 API がありません。サイトの
 
 - 認証情報: `%USERPROFILE%\.claude\.credentials.json` と `%USERPROFILE%\.codex\auth.json`（各 CLI と共用）
 - 設定: `%LOCALAPPDATA%\HeadroomTaskbar\settings.json`。初回起動時に、バージョン 1.0.0（`HeadroomTray`）または Headroom の設定があれば、その値を引き継ぎます
-- Muse のサインイン状態: `%LOCALAPPDATA%\HeadroomTaskbar\muse-browser`
+- Muse と Gemini のサインイン状態: `%LOCALAPPDATA%\HeadroomTaskbar\muse-browser` と `gemini-browser`
 - ログ: `%USERPROFILE%\.headroom-taskbar`
 
 Headroom と同時に起動できます。その場合、使用量 API への問い合わせはそれぞれが行います。

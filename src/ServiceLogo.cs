@@ -29,6 +29,7 @@ namespace Headroom
             {
                 path.Transform(matrix);
                 g.FillPath(brush, path);
+                if (service == "Gemini") TintGeminiPoints(g, path, box);
             }
         }
 
@@ -40,12 +41,29 @@ namespace Headroom
                 {
                     WrapMode = WrapMode.TileFlipXY
                 };
-            if (service == "Gemini")
-                return new LinearGradientBrush(box, Color.FromArgb(66, 133, 244), Color.FromArgb(217, 101, 160), LinearGradientMode.ForwardDiagonal)
-                {
-                    WrapMode = WrapMode.TileFlipXY
-                };
+            if (service == "Gemini") return new SolidBrush(Color.FromArgb(66, 133, 244));
             return new SolidBrush(theme.IsLight ? Color.Black : Color.White);
+        }
+
+        // Red, yellow and green points on the blue mark: each color fades out toward the center.
+        static void TintGeminiPoints(Graphics g, GraphicsPath path, RectangleF box)
+        {
+            box.Inflate(1, 1);
+            FillFading(g, path, box, LinearGradientMode.Horizontal, Color.FromArgb(251, 188, 5), Color.FromArgb(66, 133, 244));
+            FillFading(g, path, box, LinearGradientMode.Vertical, Color.FromArgb(234, 67, 53), Color.FromArgb(52, 168, 83));
+        }
+
+        static void FillFading(Graphics g, GraphicsPath path, RectangleF box, LinearGradientMode mode, Color start, Color end)
+        {
+            using (var brush = new LinearGradientBrush(box, start, end, mode))
+            {
+                brush.InterpolationColors = new ColorBlend
+                {
+                    Colors = new[] { start, start, Color.FromArgb(0, start), Color.FromArgb(0, end), end, end },
+                    Positions = new[] { 0f, .15f, .45f, .55f, .85f, 1f }
+                };
+                g.FillPath(brush, path);
+            }
         }
 
         static GraphicsPath Parse(string data)
