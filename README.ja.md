@@ -6,10 +6,15 @@ Headroom Taskbar は、Claude Code と Codex の残量を Windows 11 のタス�
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/images/taskbar-dark.png">
-  <img src="docs/images/taskbar-light.png" width="663" alt="タスクバーに並んだ Claude、Codex、Muse の使用量。枠ごとの残量、線、リセットまでの残り時間">
+  <img src="docs/images/taskbar-light.png" alt="Windows のタスクバーの、アプリのボタンと通知領域の間に表示された Claude と Codex の使用量">
 </picture>
 
 ## 表示の見方
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/images/usage-dark.png">
+  <img src="docs/images/usage-light.png" width="663" alt="タスクバーに並んだ Claude、Codex、Muse の使用量。枠ごとの残量、線、リセットまでの残り時間">
+</picture>
 
 通知領域の左に、Claude と Codex を並べて表示します。Claude のロゴと青い線が Claude Code、OpenAI のロゴと緑の線が Codex です。Muse（紫の線）も追加できます（後述）。文字の色は、タスクバーの明るさ（ライト / ダーク）に合わせて変わります。
 

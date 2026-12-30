@@ -6,10 +6,15 @@ Headroom Taskbar shows your remaining Claude Code and Codex quota inside the Win
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/images/taskbar-dark.png">
-  <img src="docs/images/taskbar-light.png" width="663" alt="Claude, Codex and Muse usage in the taskbar: percentage, bar and time until reset for each window">
+  <img src="docs/images/taskbar-light.png" alt="Windows taskbar with the Claude and Codex usage between the app buttons and the notification area">
 </picture>
 
 ## Reading the display
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/images/usage-dark.png">
+  <img src="docs/images/usage-light.png" width="663" alt="Claude, Codex and Muse usage in the taskbar: percentage, bar and time until reset for each window">
+</picture>
 
 Claude and Codex appear side by side, left of the notification area. The Claude logo with blue bars is Claude Code, the OpenAI logo with green bars is Codex. Muse (purple bars) can be added, see below. Text colors follow the light or dark taskbar.
 
