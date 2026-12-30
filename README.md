@@ -23,7 +23,7 @@ Supported services:
   <img src="docs/images/usage-light.png" width="663" alt="Claude, Codex and Muse usage in the taskbar: percentage, bar and time until reset for each window">
 </picture>
 
-Claude and Codex appear side by side, left of the notification area. The Claude logo with blue bars is Claude Code, the OpenAI logo with green bars is Codex. Muse (purple bars) and Gemini (cyan bars) can be added, see below. Text colors follow the light or dark taskbar.
+Claude and Codex appear side by side, left of the notification area. The Claude logo with blue bars is Claude Code, the OpenAI logo with green bars is Codex. Muse (purple bars) and Gemini (cyan bars) can be added, see below. Change the order with `Display > Order`. Text colors follow the light or dark taskbar.
 
 | Display | Meaning |
 |---|---|
@@ -67,7 +67,7 @@ This is an unofficial app, not affiliated with Anthropic, OpenAI, Meta or Google
 ## Menu
 
 - **Refresh now** / **Boost** (frequent refresh for a limited time)
-- **Display**: location, visible services, display language, remaining / used, reset as time left / clock time
+- **Display**: location, visible services and their order, display language, remaining / used, reset as time left / clock time
 - **Refresh interval**, **Warning thresholds**
 - **Claude / Codex / Muse / Gemini account**: log in, log out; for Claude and Codex also the login method (Browser OAuth / CLI / Auto)
 - **Start with Windows**

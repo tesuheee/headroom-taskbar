@@ -68,12 +68,21 @@ namespace Headroom
             Equal(60, settings.WarningRemainingPercent, "warning threshold");
             Equal(25, settings.CriticalRemainingPercent, "critical threshold");
 
+            Equal("Claude,Codex,Muse,Gemini", string.Join(",", settings.ServiceOrder), "default order");
+            settings.MoveService("Muse", 0);
+            Equal("Claude,Codex,Muse,Gemini", string.Join(",", settings.ServiceOrder), "a hidden service does not move");
             settings.DisplayLanguage = "en";
             settings.SetShown("Muse", true);
             settings.SetShowsUsed("Muse", true);
             settings.SetShown("Gemini", true);
             settings.SetLoggedOut("Gemini", true);
             settings.NormalIntervalMinutes = 77;
+            // Codex is hidden and keeps the second place.
+            settings.MoveService("Gemini", 0);
+            Equal("Gemini,Codex,Claude,Muse", string.Join(",", settings.ServiceOrder), "moved to the left end");
+            settings.MoveService("Gemini", 2);
+            Equal("Claude,Codex,Muse,Gemini", string.Join(",", settings.ServiceOrder), "moved to the right end");
+            settings.MoveService("Muse", 0);
             SettingsStore.Save(path, settings);
             var saved = SettingsStore.Load(path, null);
             Equal("ja", saved.MenuLanguage, "saved menu language");
@@ -85,6 +94,8 @@ namespace Headroom
             True(saved.IsLoggedOut("Gemini") && !saved.IsLoggedOut("Muse"), "saved gemini logout");
             True(!saved.IsShown("Codex"), "codex unchanged");
             Equal(77, saved.NormalIntervalMinutes, "saved interval");
+            Equal("Muse,Codex,Claude,Gemini", string.Join(",", saved.ServiceOrder), "saved order");
+            Equal("Muse,Claude,Codex,Gemini", string.Join(",", AppSettings.NormalizeServiceOrder(new[] { "Muse", "Other", "Muse" })), "incomplete order");
         }
 
         static void TestSeedsFromExistingFile(string dir)

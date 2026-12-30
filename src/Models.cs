@@ -1,6 +1,8 @@
 using System;
+using System.Collections.Generic;
 using System.Drawing;
 using System.IO;
+using System.Linq;
 using System.Threading.Tasks;
 
 namespace Headroom
@@ -114,6 +116,10 @@ namespace Headroom
 
     sealed class AppSettings
     {
+        static readonly string[] ServiceNames = { "Claude", "Codex", "Muse", "Gemini" };
+
+        // Every service once, hidden ones included. Replace the array instead of changing it: copies share it.
+        public string[] ServiceOrder = ServiceNames;
         public string MenuLanguage = DefaultLanguage();
         public string DisplayLanguage = DefaultLanguage();
         public int NormalIntervalMinutes = 15;
@@ -179,6 +185,22 @@ namespace Headroom
             else ShowCodex = value;
         }
 
+        // Drops unknown and repeated names and appends the missing ones.
+        public static string[] NormalizeServiceOrder(IEnumerable<string> names)
+        {
+            return names.Where(ServiceNames.Contains).Concat(ServiceNames).Distinct().ToArray();
+        }
+
+        // The position counts shown services only; hidden ones keep their places.
+        public void MoveService(string service, int position)
+        {
+            var shown = ServiceOrder.Where(IsShown).ToList();
+            if (!shown.Remove(service)) return;
+            shown.Insert(Math.Max(0, Math.Min(shown.Count, position)), service);
+            int next = 0;
+            ServiceOrder = ServiceOrder.Select(name => IsShown(name) ? shown[next++] : name).ToArray();
+        }
+
         public bool ShowsUsed(string service)
         {
             return service == "Claude" ? ClaudeShowUsed : service == "Muse" ? MuseShowUsed : service == "Gemini" ? GeminiShowUsed : CodexShowUsed;
@@ -235,6 +257,7 @@ namespace Headroom
             BoostDurationMinutes = other.BoostDurationMinutes;
             BoostIntervalMinutes = other.BoostIntervalMinutes;
             ShowInTaskbar = other.ShowInTaskbar;
+            ServiceOrder = other.ServiceOrder;
             ShowCodex = other.ShowCodex;
             ShowClaude = other.ShowClaude;
             ShowMuse = other.ShowMuse;

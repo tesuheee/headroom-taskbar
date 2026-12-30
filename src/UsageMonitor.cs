@@ -89,6 +89,12 @@ namespace Headroom
             await RefreshAllAsync();
         }
 
+        // Services in the order the user chose.
+        public IEnumerable<ServiceState> OrderedServices
+        {
+            get { return Services.OrderBy(service => Array.IndexOf(settings.ServiceOrder, service.Name)); }
+        }
+
         public bool UsesSite(ServiceState service)
         {
             return siteClients.ContainsKey(service);

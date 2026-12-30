@@ -104,7 +104,7 @@ namespace Headroom
         void UpdateDisplay()
         {
             DateTime now = DateTime.Now;
-            strip.Update(icons.Where(i => monitor.IsShown(i.Service)).Select(i => UsagePresenter.Card(i.Service, settings, now)).ToList(),
+            strip.Update(monitor.OrderedServices.Where(monitor.IsShown).Select(service => UsagePresenter.Card(service, settings, now)).ToList(),
                 settings.EnglishDisplay, settings.ShowInTaskbar);
             bool useIcons = !settings.ShowInTaskbar || strip.State == StripState.NoRoom;
             int size = SystemInformation.SmallIconSize.Width;
@@ -150,7 +150,7 @@ namespace Headroom
             foreach (var item in old) item.Dispose();
             if (headerFont == null) headerFont = new Font(menu.Font, FontStyle.Bold);
 
-            foreach (var service in monitor.Services)
+            foreach (var service in monitor.OrderedServices)
                 if (monitor.IsShown(service)) AddServiceSection(service);
 
             menu.Items.Add(Item(T("今すぐ更新", "Refresh now"), () => Run(monitor.RefreshAllAsync)));
@@ -159,7 +159,7 @@ namespace Headroom
             menu.Items.Add(DisplayMenu());
             menu.Items.Add(RefreshMenu());
             menu.Items.Add(ThresholdMenu());
-            foreach (var service in monitor.Services)
+            foreach (var service in monitor.OrderedServices)
                 if (monitor.IsShown(service)) menu.Items.Add(AccountMenu(service));
             menu.Items.Add(new ToolStripSeparator());
             menu.Items.Add(Check(T("Windows の起動時に開始", "Start with Windows"), Autostart.Enabled, () => Autostart.Enabled = !Autostart.Enabled));
@@ -250,15 +250,16 @@ namespace Headroom
                 Setting(T("通知領域のアイコンに表示", "Show as notification icons"), !settings.ShowInTaskbar, () => settings.ShowInTaskbar = false),
                 new ToolStripSeparator(),
             };
-            foreach (var service in monitor.Services)
+            foreach (var service in monitor.OrderedServices)
             {
                 var item = ShowServiceItem(service);
                 item.Enabled = !monitor.IsShown(service) || !onlyOne;
                 items.Add(item);
             }
+            if (!onlyOne) items.Add(OrderMenu());
             items.Add(new ToolStripSeparator());
             items.Add(LanguageMenu(T("表示の言語", "Display language"), settings.DisplayLanguage, v => settings.DisplayLanguage = v));
-            foreach (var service in monitor.Services.Where(monitor.IsShown)) items.Add(ValueMenu(service.Name));
+            foreach (var service in monitor.OrderedServices.Where(monitor.IsShown)) items.Add(ValueMenu(service.Name));
             items.Add(Submenu(T("5時間枠のリセット", "5h reset"),
                     Setting(T("残り時間", "Time left"), relative5, () => settings.FiveHourResetMode = "relative"),
                     Setting(T("時刻", "Clock time"), !relative5, () => settings.FiveHourResetMode = "time")));
@@ -266,6 +267,21 @@ namespace Headroom
                     Setting(T("残り時間", "Time left"), relativeW, () => settings.WeeklyResetMode = "relative"),
                     Setting(T("時刻", "Clock time"), !relativeW, () => settings.WeeklyResetMode = "time")));
             return Submenu(T("表示", "Display"), items.ToArray());
+        }
+
+        ToolStripMenuItem OrderMenu()
+        {
+            var shown = monitor.OrderedServices.Where(monitor.IsShown).ToList();
+            return Submenu(T("並び順", "Order"), shown.Select((service, current) =>
+                Submenu(service.Name, shown.Select((other, position) =>
+                    Setting(PositionText(position, shown.Count), position == current, () => settings.MoveService(service.Name, position))).ToArray())).ToArray());
+        }
+
+        string PositionText(int position, int count)
+        {
+            if (position == 0) return T("左端", "Leftmost");
+            if (position == count - 1) return T("右端", "Rightmost");
+            return T("左から" + (position + 1) + "番目", "Position " + (position + 1) + " from the left");
         }
 
         ToolStripMenuItem ShowServiceItem(ServiceState service)

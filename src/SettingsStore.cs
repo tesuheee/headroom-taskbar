@@ -1,6 +1,8 @@
 using System;
+using System.Collections;
 using System.Collections.Generic;
 using System.IO;
+using System.Linq;
 
 namespace Headroom
 {
@@ -39,6 +41,7 @@ namespace Headroom
                 settings.BoostDurationMinutes = ReadInt(root, "boostDurationMinutes", settings.BoostDurationMinutes);
                 settings.BoostIntervalMinutes = ReadInt(root, "boostIntervalMinutes", settings.BoostIntervalMinutes);
                 settings.ShowInTaskbar = ReadBool(root, "showInTaskbar", settings.ShowInTaskbar);
+                settings.ServiceOrder = AppSettings.NormalizeServiceOrder(ReadStrings(root, "serviceOrder"));
                 settings.ShowCodex = ReadBool(root, "showCodex", settings.ShowCodex);
                 settings.ShowClaude = ReadBool(root, "showClaude", settings.ShowClaude);
                 settings.ShowMuse = ReadBool(root, "showMuse", settings.ShowMuse);
@@ -77,6 +80,7 @@ namespace Headroom
                     { "boostDurationMinutes", settings.BoostDurationMinutes },
                     { "boostIntervalMinutes", settings.BoostIntervalMinutes },
                     { "showInTaskbar", settings.ShowInTaskbar },
+                    { "serviceOrder", settings.ServiceOrder },
                     { "showCodex", settings.ShowCodex },
                     { "showClaude", settings.ShowClaude },
                     { "showMuse", settings.ShowMuse },
@@ -120,6 +124,13 @@ namespace Headroom
         {
             string value = Json.String(root, key);
             return value ?? fallback;
+        }
+
+        static IEnumerable<string> ReadStrings(Dictionary<string, object> root, string key)
+        {
+            object value;
+            var list = root.TryGetValue(key, out value) ? value as IList : null;
+            return list == null ? Enumerable.Empty<string>() : list.OfType<string>();
         }
 
         static string NormalizeResetMode(string value)
