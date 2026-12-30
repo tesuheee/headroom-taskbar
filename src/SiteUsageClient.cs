@@ -255,6 +255,7 @@ namespace Headroom
     {
         const string ManagedName = "Microsoft.Web.WebView2.Core";
         const string LoaderFile = "WebView2Loader.dll";
+        static bool loaderReady;
 
         // Call before any method that uses WebView2 types runs.
         public static void RegisterResolver()
@@ -263,8 +264,10 @@ namespace Headroom
                 new AssemblyName(e.Name).Name == ManagedName ? Assembly.Load(ReadBytes(ManagedName + ".dll")) : null;
         }
 
+        // WebView2 accepts the loader folder only once per process, before its first use.
         public static void PrepareLoader()
         {
+            if (loaderReady) return;
             string version = typeof(CoreWebView2Environment).Assembly.GetName().Version.ToString();
             string directory = Path.Combine(AppSettings.SettingsDirectory, "webview2-" + version);
             string path = Path.Combine(directory, LoaderFile);
@@ -275,6 +278,7 @@ namespace Headroom
                 File.WriteAllBytes(path, content);
             }
             CoreWebView2Environment.SetLoaderDllFolderPath(directory);
+            loaderReady = true;
         }
 
         public static string ReadText(string name)
