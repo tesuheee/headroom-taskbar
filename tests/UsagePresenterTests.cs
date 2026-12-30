@@ -20,6 +20,7 @@ namespace Headroom
             TestCardRows();
             TestStripTargets();
             TestStripWidth();
+            TestValueAnimation();
             TestCardExhausted();
             TestCardWithoutValues();
             TestAdditionalTokens();
@@ -135,8 +136,8 @@ namespace Headroom
             service.Data.FiveHourReset = "2026/5/22 15:53";
             service.Data.WeeklyReset = "2026/5/26 13:00";
             var cards = new[] { UsagePresenter.Card(service, settings, Now) };
-            var used = new BarAnimation(true);
-            var remaining = new BarAnimation(false);
+            var used = new ValueAnimation(true);
+            var remaining = new ValueAnimation(false);
             Equal(0f, used.Value(40, 0), "used starts empty");
             Equal(100f, remaining.Value(40, 0), "remaining starts full");
             Equal(30f, used.Value(40, .5f), "used grows");
@@ -163,6 +164,33 @@ namespace Headroom
             targets.Clear();
             using (TaskbarStripRenderer.Render(cards, 48, 1, StripDensity.NoResetText, true, Theme.Dark, targets))
                 Equal(2, targets.Count, "hidden times have no target");
+        }
+
+        static void TestValueAnimation()
+        {
+            var cards = new[] { UsagePresenter.Card(Service(28, 40), new AppSettings(), Now) };
+            var targets = new System.Collections.Generic.List<StripTarget>();
+            var animation = new ValueAnimation(false);
+            using (var still = TaskbarStripRenderer.Render(cards, 48, 1, StripDensity.Full, true, Theme.Dark, targets))
+            using (var full = TaskbarStripRenderer.Render(new[] { UsagePresenter.Card(Service(0, 0), new AppSettings(), Now) }, 48, 1, StripDensity.Full, true, Theme.Dark, targets))
+            using (var background = TaskbarStripRenderer.Render(cards, 48, 1, StripDensity.Full, true, Theme.Dark, targets, animation))
+            using (var first = (System.Drawing.Bitmap)background.Clone())
+            using (var last = (System.Drawing.Bitmap)background.Clone())
+            {
+                animation.Draw(last, 1);
+                Equal(true, SamePixels(still, last), "last frame shows the current values");
+                animation.Draw(first, 0);
+                Equal(true, SamePixels(full, first), "first frame shows full numbers and bars");
+            }
+        }
+
+        static bool SamePixels(System.Drawing.Bitmap a, System.Drawing.Bitmap b)
+        {
+            if (a.Size != b.Size) return false;
+            for (int y = 0; y < a.Height; y++)
+                for (int x = 0; x < a.Width; x++)
+                    if (a.GetPixel(x, y) != b.GetPixel(x, y)) return false;
+            return true;
         }
 
         static void TestStripWidth()

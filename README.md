@@ -17,7 +17,7 @@ Claude and Codex appear side by side, left of the notification area. The Claude 
 | Red number | At or below the red threshold, down to 0% when the window is exhausted |
 | Gray | Last known value while rate limited or offline, or a 5-hour window blocked by an exhausted week |
 
-- Left-click a percentage or bar to switch between remaining and used for all services. Bars shrink from 100% for remaining and grow from 0% for used.
+- Left-click a percentage or bar to switch between remaining and used for all services. Bars and numbers count down from 100% for remaining and up from 0% for used.
 - Left-click a reset time to switch between a countdown and the reset date and time. This switches both the 5-hour and weekly windows across all services. Use the Display menu for individual settings.
 - Left-click a logo or right-click anywhere on the strip for details and settings.
 

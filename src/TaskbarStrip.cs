@@ -26,7 +26,7 @@ namespace Headroom
         readonly Timer timer = new Timer { Interval = TickMilliseconds };
         readonly Timer animationTimer = new Timer { Interval = 16 };
         readonly System.Diagnostics.Stopwatch elapsed = new System.Diagnostics.Stopwatch();
-        BarAnimation animation;
+        ValueAnimation animation;
         Bitmap background;
         readonly ShellHookWindow shellHook;
         readonly MoveWatcher trayWatcher;
@@ -75,14 +75,14 @@ namespace Headroom
             Arrange();
         }
 
-        public void AnimateBars(bool used)
+        public void AnimateValues(bool used)
         {
             StopAnimation();
-            animation = new BarAnimation(used);
+            animation = new ValueAnimation(used);
             renderedKey = null;
         }
 
-        // Reuse the measured layout and text while only the fills change.
+        // Reuse the measured layout and text while only the bars and numbers change.
         void DrawFrame(float progress)
         {
             if (background == null || window == null || !window.Alive) { StopAnimation(); return; }

@@ -11,12 +11,13 @@ namespace Headroom
     // Amount of detail in the strip, from the preferred form to the narrowest one.
     enum StripDensity { Full, ShortBars, NoResetText }
 
-    sealed class BarAnimation
+    // Moves the bars and their numbers together from empty or full to the current values.
+    sealed class ValueAnimation
     {
         readonly float start;
-        readonly List<Action<Graphics, float>> bars = new List<Action<Graphics, float>>();
+        readonly List<Action<Graphics, float>> parts = new List<Action<Graphics, float>>();
 
-        public BarAnimation(bool used)
+        public ValueAnimation(bool used)
         {
             start = used ? 0 : 100;
         }
@@ -26,14 +27,15 @@ namespace Headroom
             return percent + (start - percent) * (1 - progress) * (1 - progress);
         }
 
-        public void Add(Action<Graphics, float> draw) { bars.Add(draw); }
+        public void Add(Action<Graphics, float> draw) { parts.Add(draw); }
 
         public void Draw(Bitmap bitmap, float progress)
         {
             using (var g = Graphics.FromImage(bitmap))
             {
                 g.SmoothingMode = SmoothingMode.AntiAlias;
-                foreach (var bar in bars) bar(g, progress);
+                g.TextRenderingHint = TextRenderingHint.AntiAliasGridFit;
+                foreach (var part in parts) part(g, progress);
             }
         }
     }
@@ -80,7 +82,7 @@ namespace Headroom
                 float rowFit = Math.Min(1f, (height / scale - RowMargin * 2) / 40f);
                 Scale = scale;
                 Label = new Font("Segoe UI", LabelSize * scale * rowFit, FontStyle.Regular, GraphicsUnit.Pixel);
-                Number = new Font("Segoe UI", NumberSize * scale * rowFit, FontStyle.Bold, GraphicsUnit.Pixel);
+                Number = NumberFont(NumberSize * scale * rowFit);
                 Reset = new Font(english ? "Segoe UI" : "Yu Gothic UI", ResetSize * scale * rowFit, FontStyle.Regular, GraphicsUnit.Pixel);
                 BarWidth = (density == StripDensity.Full ? 56 : 34) * scale;
                 ShowReset = density != StripDensity.NoResetText;
@@ -124,7 +126,7 @@ namespace Headroom
                     + ((cards.Count - 1) * GroupGap + EdgePadding * 2) * scale);
         }
 
-        public static Bitmap Render(IList<UsageCard> cards, int height, float scale, StripDensity density, bool english, Theme theme, List<StripTarget> targets, BarAnimation animation = null)
+        public static Bitmap Render(IList<UsageCard> cards, int height, float scale, StripDensity density, bool english, Theme theme, List<StripTarget> targets, ValueAnimation animation = null)
         {
             var bitmap = new Bitmap(MeasureWidth(cards, height, scale, density, english), height, PixelFormat.Format32bppArgb);
             using (var g = Graphics.FromImage(bitmap))
@@ -154,7 +156,7 @@ namespace Headroom
                 g.FillRectangle(brush, new Rectangle((int)Math.Round(x - width / 2f), (height - lineHeight) / 2, width, lineHeight));
         }
 
-        static void DrawCard(Graphics g, Style style, Columns columns, UsageCard card, RectangleF r, Theme theme, List<StripTarget> targets, BarAnimation animation = null)
+        static void DrawCard(Graphics g, Style style, Columns columns, UsageCard card, RectangleF r, Theme theme, List<StripTarget> targets, ValueAnimation animation)
         {
             float s = style.Scale;
             float logo = LogoSize * s;
@@ -186,7 +188,7 @@ namespace Headroom
             }
         }
 
-        static void DrawRow(Graphics g, Style style, Columns columns, UsageCard card, UsageRow row, float x, float y, float height, Theme theme, BarAnimation animation)
+        static void DrawRow(Graphics g, Style style, Columns columns, UsageCard card, UsageRow row, float x, float y, float height, Theme theme, ValueAnimation animation)
         {
             float s = style.Scale;
             Color soft = row.Level == UsageLevel.Inactive ? theme.FaintText : theme.SoftText;
@@ -194,7 +196,14 @@ namespace Headroom
             DrawText(g, row.Label, style.Label, soft, x, y, height);
             x += columns.Label + Gap * s;
 
-            DrawNumber(g, style, row.Percent + "%", theme.NumberColor(row.Level), x + columns.Number, y, height);
+            float right = x + columns.Number, numberSize = style.Number.Size;
+            Color numberColor = theme.NumberColor(row.Level);
+            if (animation == null) DrawNumber(g, style.Number, row.Percent, numberColor, right, y, height);
+            else animation.Add((canvas, progress) =>
+            {
+                using (var font = NumberFont(numberSize))
+                    DrawNumber(canvas, font, (int)Math.Round(animation.Value(row.Percent, progress)), numberColor, right, y, height);
+            });
             x += columns.Number + Gap * s;
 
             float barHeight = (float)Math.Round(BarHeight * s);
@@ -207,15 +216,21 @@ namespace Headroom
             if (columns.Reset > 0) DrawText(g, row.Reset, style.Reset, soft, x, y, height);
         }
 
-        // Right-aligned with a fixed place for each digit, so digits line up between rows and stay put when the value changes.
-        static void DrawNumber(Graphics g, Style style, string number, Color color, float right, float y, float height)
+        static Font NumberFont(float size)
         {
+            return new Font("Segoe UI", size, FontStyle.Bold, GraphicsUnit.Pixel);
+        }
+
+        // Right-aligned with a fixed place for each digit, so digits line up between rows and stay put when the value changes.
+        static void DrawNumber(Graphics g, Font font, int percent, Color color, float right, float y, float height)
+        {
+            string number = percent + "%";
             // Whole pixels keep the gaps between glyphs even.
-            float digit = (float)Math.Round(MeasureText(g, "0000000000", style.Number) / 10);
-            float x = right - MeasureText(g, "%", style.Number) - (number.Length - 1) * digit;
+            float digit = (float)Math.Round(MeasureText(g, "0000000000", font) / 10);
+            float x = right - MeasureText(g, "%", font) - (number.Length - 1) * digit;
             foreach (char c in number)
             {
-                DrawText(g, c.ToString(), style.Number, color, x, y, height);
+                DrawText(g, c.ToString(), font, color, x, y, height);
                 x += digit;
             }
         }

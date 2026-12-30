@@ -85,7 +85,7 @@ namespace Headroom
             else if (target.HasValue)
             {
                 target.Value.Toggle(settings);
-                if (target.Value.ResetLabel == null) strip.AnimateBars(settings.ShowsUsed(target.Value.Service));
+                if (target.Value.ResetLabel == null) strip.AnimateValues(settings.ShowsUsed(target.Value.Service));
                 settings.Save();
                 UpdateDisplay();
             }
