@@ -1,8 +1,14 @@
 [English](README.md) · [**日本語**]
 
-# Headroom Taskbar — Claude Code & Codex の使用量をタスクバーに表示
+# Headroom Taskbar
 
-Headroom Taskbar は、Claude Code と Codex の残量を Windows 11 のタスクバーの中に常時表示します。独立したウィンドウはなく、確認も設定もタスクバーから行います。デスクトップウィジェット版の [Headroom](https://github.com/tesuheee/headroom-ai-usage-monitor) から派生したアプリです。
+Headroom Taskbar は、AI の残量を Windows 11 のタスクバーの中に常時表示します。独立したウィンドウはなく、確認も設定もタスクバーから行います。デスクトップウィジェット版の [Headroom](https://github.com/tesuheee/headroom-ai-usage-monitor) から派生したアプリです。
+
+対応している AI:
+
+- Codex
+- Claude Code
+- Muse
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/images/taskbar-dark.png">

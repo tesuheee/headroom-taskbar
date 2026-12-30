@@ -1,8 +1,14 @@
 [**English**] · [日本語](README.ja.md)
 
-# Headroom Taskbar — Claude Code & Codex usage in the taskbar
+# Headroom Taskbar
 
-Headroom Taskbar shows your remaining Claude Code and Codex quota inside the Windows 11 taskbar. It has no separate window: everything is read and configured from the taskbar. It is derived from [Headroom](https://github.com/tesuheee/headroom-ai-usage-monitor), the desktop widget.
+Headroom Taskbar shows your remaining AI quota inside the Windows 11 taskbar. It has no separate window: everything is read and configured from the taskbar. It is derived from [Headroom](https://github.com/tesuheee/headroom-ai-usage-monitor), the desktop widget.
+
+Supported services:
+
+- Codex
+- Claude Code
+- Muse
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/images/taskbar-dark.png">
