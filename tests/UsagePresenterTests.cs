@@ -139,9 +139,11 @@ namespace Headroom
             var used = new ValueAnimation(true);
             var remaining = new ValueAnimation(false);
             Equal(0f, used.Value(40, 0), "used starts empty");
-            Equal(100f, remaining.Value(40, 0), "remaining starts full");
+            Equal(99f, remaining.Value(40, 0), "remaining starts with two digits");
+            Equal(100f, remaining.Value(100, 0), "full quota stays full");
+            Equal(100f, remaining.Value(100, .5f), "full quota does not move");
             Equal(30f, used.Value(40, .5f), "used grows");
-            Equal(55f, remaining.Value(40, .5f), "remaining shrinks");
+            Equal(54.75f, remaining.Value(40, .5f), "remaining shrinks");
             Equal(40f, remaining.Value(40, 1), "remaining settles");
             Equal(40f, used.Value(40, 1), "used settles");
             var targets = new System.Collections.Generic.List<StripTarget>();
@@ -172,7 +174,7 @@ namespace Headroom
             var targets = new System.Collections.Generic.List<StripTarget>();
             var animation = new ValueAnimation(false);
             using (var still = TaskbarStripRenderer.Render(cards, 48, 1, StripDensity.Full, true, Theme.Dark, targets))
-            using (var full = TaskbarStripRenderer.Render(new[] { UsagePresenter.Card(Service(0, 0), new AppSettings(), Now) }, 48, 1, StripDensity.Full, true, Theme.Dark, targets))
+            using (var full = TaskbarStripRenderer.Render(new[] { UsagePresenter.Card(Service(1, 1), new AppSettings(), Now) }, 48, 1, StripDensity.Full, true, Theme.Dark, targets))
             using (var background = TaskbarStripRenderer.Render(cards, 48, 1, StripDensity.Full, true, Theme.Dark, targets, animation))
             using (var first = (System.Drawing.Bitmap)background.Clone())
             using (var last = (System.Drawing.Bitmap)background.Clone())
@@ -180,7 +182,7 @@ namespace Headroom
                 animation.Draw(last, 1);
                 Equal(true, SamePixels(still, last), "last frame shows the current values");
                 animation.Draw(first, 0);
-                Equal(true, SamePixels(full, first), "first frame shows full numbers and bars");
+                Equal(true, SamePixels(full, first), "first frame shows 99%");
             }
         }
 

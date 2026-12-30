@@ -11,19 +11,21 @@ namespace Headroom
     // Amount of detail in the strip, from the preferred form to the narrowest one.
     enum StripDensity { Full, ShortBars, NoResetText }
 
-    // Moves the bars and their numbers together from empty or full to the current values.
+    // Moves the bars and their numbers together to the current values, up from 0 or down from 99.
     sealed class ValueAnimation
     {
-        readonly float start;
+        readonly bool used;
         readonly List<Action<Graphics, float>> parts = new List<Action<Graphics, float>>();
 
         public ValueAnimation(bool used)
         {
-            start = used ? 0 : 100;
+            this.used = used;
         }
 
         public float Value(int percent, float progress)
         {
+            // Starting below 100 avoids a flash of the third digit. A full quota stays at 100.
+            float start = used ? 0 : Math.Max(99, percent);
             return percent + (start - percent) * (1 - progress) * (1 - progress);
         }
 
