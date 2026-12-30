@@ -22,6 +22,7 @@ namespace Headroom
             TestStripWidth();
             TestValueAnimation();
             TestResetColumn();
+            TestFillLength();
             TestCardExhausted();
             TestCardWithoutValues();
             TestAdditionalTokens();
@@ -167,6 +168,18 @@ namespace Headroom
             targets.Clear();
             using (TaskbarStripRenderer.Render(cards, 48, 1, StripDensity.NoResetText, true, Theme.Dark, targets))
                 Equal(2, targets.Count, "hidden times have no target");
+        }
+
+        static void TestFillLength()
+        {
+            var track = new System.Drawing.RectangleF(0, 0, 56, 7);
+            Equal(0f, TaskbarStripRenderer.FillLength(track, 0), "empty bar");
+            Equal(56f, TaskbarStripRenderer.FillLength(track, 100), "full bar");
+            for (float percent = 0; percent < 100; percent += .25f)
+            {
+                float step = TaskbarStripRenderer.FillLength(track, percent + .25f) - TaskbarStripRenderer.FillLength(track, percent);
+                if (step <= 0 || step > .6f) throw new InvalidOperationException("bar jumps at " + percent + "%");
+            }
         }
 
         static void TestResetColumn()

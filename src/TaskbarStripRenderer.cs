@@ -325,11 +325,32 @@ namespace Headroom
 
         static void DrawFill(Graphics g, RectangleF r, float percent, Color color)
         {
-            var fill = new RectangleF(r.X, r.Y, Math.Max(r.Height, r.Width * Math.Min(100, percent) / 100f), r.Height);
-            using (var path = Shapes.RoundedRect(fill, r.Height / 2))
-            using (var brush = new LinearGradientBrush(new RectangleF(fill.X, fill.Y - 1, fill.Width, fill.Height + 2),
+            using (var path = FillShape(r, FillLength(r, percent)))
+            using (var brush = new LinearGradientBrush(new RectangleF(r.X, r.Y - 1, r.Width, r.Height + 2),
                 Color.FromArgb(Math.Min(255, color.R + 40), Math.Min(255, color.G + 40), Math.Min(255, color.B + 40)), color, 90f))
                 g.FillPath(brush, path);
+        }
+
+        // Proportional, with a little extra from 1% on so that the last percent is still visible. Reaches 0 without a jump.
+        public static float FillLength(RectangleF r, float percent)
+        {
+            float share = Math.Max(0, Math.Min(100, percent)) / 100;
+            float extra = r.Height * .2f * Math.Min(1, share * 100) * (1 - share);
+            return r.Width * share + extra;
+        }
+
+        // The part of the track covered by a bar of the same shape that slides out to the left.
+        static GraphicsPath FillShape(RectangleF r, float length)
+        {
+            if (length >= r.Height) return Shapes.RoundedRect(new RectangleF(r.X, r.Y, length, r.Height), r.Height / 2);
+
+            // Shorter than its two round ends: the overlap of the track's left end and the bar's right end.
+            float angle = (float)(Math.Acos(1 - length / r.Height) * 180 / Math.PI);
+            var path = new GraphicsPath();
+            path.AddArc(r.X, r.Y, r.Height, r.Height, 180 - angle, angle * 2);
+            path.AddArc(r.X + length - r.Height, r.Y, r.Height, r.Height, -angle, angle * 2);
+            path.CloseFigure();
+            return path;
         }
 
         static void DrawText(Graphics g, string text, Font font, Color color, float x, float y, float height)
