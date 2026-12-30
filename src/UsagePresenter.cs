@@ -18,6 +18,14 @@ namespace Headroom
         }
     }
 
+    // A number with its unit, such as 4 d or 640 M.
+    struct UsageAmount
+    {
+        public string Number, Unit;
+
+        public override string ToString() { return Number + Unit; }
+    }
+
     // One quota window in the taskbar strip.
     struct UsageRow
     {
@@ -25,6 +33,8 @@ namespace Headroom
         public int Percent;
         public UsageLevel Level;
         public string Reset;
+        // Reset as one or two amounts, or null when it is a time of day or a message.
+        public UsageAmount[] Amounts;
         public bool HasResetTime;
     }
 
@@ -109,13 +119,17 @@ namespace Headroom
                 rows.Add(Row("7d", data.WeeklyDisplayPercent(showUsed).Value, stale ? UsageLevel.Inactive : Level(weekRemaining, settings),
                     data.WeeklyReset, data.WeeklyNotStarted, settings.WeeklyResetMode, settings.EnglishDisplay, now));
             if (data.TopupRemaining.HasValue)
+            {
+                UsageAmount? tokens = TokenAmount(data.TopupTokensLeft, settings.EnglishDisplay);
                 rows.Add(new UsageRow
                 {
                     Label = "+",
                     Percent = data.TopupDisplayPercent(showUsed).Value,
                     Level = stale ? UsageLevel.Inactive : Level(data.TopupDisplayPercent(false), settings),
-                    Reset = TokenCount(data.TopupTokensLeft, settings.EnglishDisplay)
+                    Reset = tokens.ToString(),
+                    Amounts = tokens.HasValue ? new[] { tokens.Value } : null
                 });
+            }
             return new UsageCard
             {
                 Name = service.Name,
@@ -126,20 +140,32 @@ namespace Headroom
 
         static UsageRow Row(string label, int percent, UsageLevel level, string reset, bool notStarted, string mode, bool english, DateTime now)
         {
+            bool hasResetTime = !notStarted && IsFutureReset(reset, now);
             return new UsageRow
             {
                 Label = label,
                 Percent = percent,
                 Level = level,
-                HasResetTime = !notStarted && IsFutureReset(reset, now),
+                HasResetTime = hasResetTime,
+                Amounts = hasResetTime && !IsClockMode(mode) ? DurationAmounts(ResetTarget(reset, now) - now, english) : null,
                 Reset = notStarted ? (english ? "Not started" : "未開始") : ShortResetText(reset, mode, english, now)
             };
         }
 
         static bool IsFutureReset(string raw, DateTime now)
         {
+            return ResetTarget(raw, now) > now;
+        }
+
+        static DateTime ResetTarget(string raw, DateTime now)
+        {
             DateTime target;
-            return !string.IsNullOrWhiteSpace(raw) && ResetTimes.TryParseTarget(raw, now, true, out target) && target > now;
+            return !string.IsNullOrWhiteSpace(raw) && ResetTimes.TryParseTarget(raw, now, true, out target) ? target : DateTime.MinValue;
+        }
+
+        static bool IsClockMode(string mode)
+        {
+            return string.Equals(mode, "time", StringComparison.OrdinalIgnoreCase);
         }
 
         public static UsageLevel Level(int? remaining, AppSettings settings)
@@ -183,7 +209,7 @@ namespace Headroom
             DateTime target;
             if (string.IsNullOrWhiteSpace(raw) || !ResetTimes.TryParseTarget(raw, now, true, out target)) return "";
             if (target <= now) return english ? "resetting" : "リセット確認中";
-            if (string.Equals(mode, "time", StringComparison.OrdinalIgnoreCase)) return ClockText(target, english, now);
+            if (IsClockMode(mode)) return ClockText(target, english, now);
             return english ? "in " + Duration(target - now, true) : "あと" + Duration(target - now, false);
         }
 
@@ -192,7 +218,7 @@ namespace Headroom
             DateTime target;
             if (string.IsNullOrWhiteSpace(raw) || !ResetTimes.TryParseTarget(raw, now, true, out target)) return "";
             if (target <= now) return english ? "checking" : "確認中";
-            return string.Equals(mode, "time", StringComparison.OrdinalIgnoreCase) ? ClockText(target, english, now) : Duration(target - now, english);
+            return IsClockMode(mode) ? ClockText(target, english, now) : Duration(target - now, english);
         }
 
         public static string ClockText(DateTime value, bool english, DateTime now)
@@ -205,7 +231,12 @@ namespace Headroom
         // Short form in the units of the language, such as 980M or 9.8億.
         public static string TokenCount(double? count, bool english)
         {
-            if (!count.HasValue) return "";
+            return TokenAmount(count, english).ToString();
+        }
+
+        static UsageAmount? TokenAmount(double? count, bool english)
+        {
+            if (!count.HasValue) return null;
             var units = english ? new[] { "T", "B", "M", "K" } : new[] { "兆", "億", "万" };
             var sizes = english ? new[] { 1e12, 1e9, 1e6, 1e3 } : new[] { 1e12, 1e8, 1e4 };
             double value = count.Value;
@@ -217,18 +248,30 @@ namespace Headroom
                 unit = units[i];
                 break;
             }
-            return value.ToString(value < 100 ? "0.#" : "0", System.Globalization.CultureInfo.InvariantCulture) + unit;
+            return Amount(value.ToString(value < 100 ? "0.#" : "0", System.Globalization.CultureInfo.InvariantCulture), unit);
+        }
+
+        static UsageAmount Amount(object number, string unit)
+        {
+            return new UsageAmount { Number = number.ToString(), Unit = unit };
         }
 
         static string Duration(TimeSpan span, bool english)
+        {
+            return string.Join(english ? " " : "", DurationAmounts(span, english));
+        }
+
+        static UsageAmount[] DurationAmounts(TimeSpan span, bool english)
         {
             int total = (int)Math.Ceiling(span.TotalMinutes);
             int days = total / 1440;
             int hours = total % 1440 / 60;
             int minutes = total % 60;
-            if (days > 0) return english ? days + "d " + hours + "h" : days + "日" + hours + "時間";
-            if (hours > 0) return english ? hours + "h " + minutes + "m" : hours + "時間" + minutes + "分";
-            return english ? minutes + "m" : minutes + "分";
+            string hourUnit = english ? "h" : "時間";
+            var minute = Amount(minutes, english ? "m" : "分");
+            if (days > 0) return new[] { Amount(days, english ? "d" : "日"), Amount(hours, hourUnit) };
+            if (hours > 0) return new[] { Amount(hours, hourUnit), minute };
+            return new[] { minute };
         }
 
         public static string StatusText(ServiceState service, bool english)

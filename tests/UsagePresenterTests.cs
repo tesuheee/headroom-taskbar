@@ -21,6 +21,7 @@ namespace Headroom
             TestStripTargets();
             TestStripWidth();
             TestValueAnimation();
+            TestResetColumn();
             TestCardExhausted();
             TestCardWithoutValues();
             TestAdditionalTokens();
@@ -166,6 +167,32 @@ namespace Headroom
             targets.Clear();
             using (TaskbarStripRenderer.Render(cards, 48, 1, StripDensity.NoResetText, true, Theme.Dark, targets))
                 Equal(2, targets.Count, "hidden times have no target");
+        }
+
+        static void TestResetColumn()
+        {
+            var settings = new AppSettings { DisplayLanguage = "en", FiveHourResetMode = "relative", WeeklyResetMode = "relative" };
+            var service = Service(28, 55);
+            service.Data.FiveHourReset = "2026/5/22 15:53";
+            service.Data.WeeklyReset = "2026/5/26 13:00";
+            var rows = UsagePresenter.Card(service, settings, Now).Rows;
+            Equal(2, rows[0].Amounts.Length, "countdown amounts");
+            Equal("3h", rows[0].Amounts[0].ToString(), "hours");
+            Equal("53m", rows[0].Amounts[1].ToString(), "minutes");
+
+            int expected = CountdownWidth(service, settings, 10);
+            for (int minutes = 1; minutes < 60; minutes++)
+                Equal(expected, CountdownWidth(service, settings, minutes), "strip width at " + minutes + " minutes");
+
+            settings.FiveHourResetMode = "time";
+            Equal(true, UsagePresenter.Card(service, settings, Now).Rows[0].Amounts == null, "clock has no amounts");
+        }
+
+        static int CountdownWidth(ServiceState service, AppSettings settings, int minutes)
+        {
+            service.Data.FiveHourReset = Now.AddMinutes(120 + minutes).ToString("yyyy/M/d H:mm");
+            var cards = new[] { UsagePresenter.Card(service, settings, Now) };
+            return TaskbarStripRenderer.MeasureWidth(cards, 48, 1, StripDensity.Full, true);
         }
 
         static void TestValueAnimation()

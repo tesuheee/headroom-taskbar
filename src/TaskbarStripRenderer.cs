@@ -64,11 +64,11 @@ namespace Headroom
 
     // Draws one group per service straight onto the taskbar: its logo, then number, bar and reset time per window.
     // A faint vertical line separates the groups.
-    // The number column always has room for three digits. The other text columns are as wide as the text they show,
-    // so the gaps look equal in every language.
+    // The number column always has room for three digits, and the last amount of a countdown for two.
+    // The other text columns are as wide as the text they show, so the gaps look equal in every language.
     static class TaskbarStripRenderer
     {
-        const float GroupGap = 24, DividerHeight = 24, EdgePadding = 6, RowMargin = 4, LogoSize = 20, LogoGap = 10, Gap = 8;
+        const float GroupGap = 24, DividerHeight = 24, EdgePadding = 6, RowMargin = 4, LogoSize = 20, LogoGap = 10, LabelGap = 4, Gap = 8, AmountGap = 3;
         const string WidestNumber = "100%";
         const float LabelSize = 11, NumberSize = 14.5f, ResetSize = 12, BarHeight = 7;
 
@@ -83,7 +83,7 @@ namespace Headroom
                 // Text shrinks with the row on taskbars that are lower than the standard 48 units.
                 float rowFit = Math.Min(1f, (height / scale - RowMargin * 2) / 40f);
                 Scale = scale;
-                Label = new Font("Segoe UI", LabelSize * scale * rowFit, FontStyle.Regular, GraphicsUnit.Pixel);
+                Label = new Font("Segoe UI", LabelSize * scale * rowFit, FontStyle.Bold, GraphicsUnit.Pixel);
                 Number = NumberFont(NumberSize * scale * rowFit);
                 Reset = new Font(english ? "Segoe UI" : "Yu Gothic UI", ResetSize * scale * rowFit, FontStyle.Regular, GraphicsUnit.Pixel);
                 BarWidth = (density == StripDensity.Full ? 56 : 34) * scale;
@@ -101,10 +101,12 @@ namespace Headroom
         struct Columns
         {
             public float Label, Number, Reset, Width;
+            // Offsets of the unit columns within the reset column.
+            public float MajorUnit, MinorUnit;
 
             public Columns(Graphics g, Style style, UsageCard card)
             {
-                Label = Number = Reset = 0;
+                Label = Number = Reset = MajorUnit = MinorUnit = 0;
                 Width = (LogoSize + LogoGap) * style.Scale;
                 if (card.Rows.Length == 0)
                 {
@@ -113,9 +115,36 @@ namespace Headroom
                 }
                 Label = card.Rows.Max(r => MeasureText(g, r.Label, style.Label));
                 Number = MeasureText(g, WidestNumber, style.Number);
-                if (style.ShowReset) Reset = card.Rows.Max(r => MeasureText(g, r.Reset, style.Reset));
-                Width += Label + Number + style.BarWidth + Gap * 2 * style.Scale;
+                if (style.ShowReset) MeasureReset(g, style, card);
+                Width += Label + Number + style.BarWidth + (LabelGap + Gap) * style.Scale;
                 if (Reset > 0) Width += Gap * style.Scale + Reset;
+            }
+
+            void MeasureReset(Graphics g, Style style, UsageCard card)
+            {
+                float majorNumber = 0, majorUnit = 0, singleNumber = 0, minorUnit = 0, text = 0;
+                foreach (var row in card.Rows)
+                {
+                    if (row.Amounts == null)
+                    {
+                        text = Math.Max(text, MeasureText(g, row.Reset, style.Reset));
+                        continue;
+                    }
+                    var minor = row.Amounts[row.Amounts.Length - 1];
+                    minorUnit = Math.Max(minorUnit, MeasureText(g, minor.Unit, style.Reset));
+                    if (row.Amounts.Length == 1)
+                    {
+                        singleNumber = Math.Max(singleNumber, NumberWidth(g, minor.Number, style.Reset));
+                        continue;
+                    }
+                    majorNumber = Math.Max(majorNumber, NumberWidth(g, row.Amounts[0].Number, style.Reset));
+                    majorUnit = Math.Max(majorUnit, MeasureText(g, row.Amounts[0].Unit, style.Reset));
+                }
+                float minorNumber = 2 * DigitWidth(g, style.Reset);
+                float beforeMinor = majorNumber > 0 ? majorUnit + AmountGap * style.Scale + minorNumber : 0;
+                Reset = Math.Max(text, Math.Max(majorNumber + beforeMinor, singleNumber) + minorUnit);
+                MinorUnit = Reset - minorUnit;
+                MajorUnit = MinorUnit - beforeMinor;
             }
         }
 
@@ -176,8 +205,8 @@ namespace Headroom
             float y = r.Y + (r.Height - rowHeight * card.Rows.Length) / 2;
             foreach (var row in card.Rows)
             {
-                float start = x + columns.Label + Gap * s / 2;
-                float end = start + columns.Number + style.BarWidth + 2 * Gap * s;
+                float start = x + columns.Label + LabelGap * s / 2;
+                float end = start + columns.Number + style.BarWidth + (LabelGap / 2 + Gap * 1.5f) * s;
                 targets.Add(new StripTarget {
                     Bounds = new RectangleF(start, y, end - start, rowHeight), Service = card.Name
                 });
@@ -195,8 +224,9 @@ namespace Headroom
             float s = style.Scale;
             Color soft = row.Level == UsageLevel.Inactive ? theme.FaintText : theme.SoftText;
 
-            DrawText(g, row.Label, style.Label, soft, x, y, height);
-            x += columns.Label + Gap * s;
+            float labelInset = (float)Math.Floor((columns.Label - MeasureText(g, row.Label, style.Label)) / 2);
+            DrawText(g, row.Label, style.Label, soft, x + labelInset, y, height);
+            x += columns.Label + LabelGap * s;
 
             float right = x + columns.Number, numberSize = style.Number.Size;
             Color numberColor = theme.NumberColor(row.Level);
@@ -215,7 +245,23 @@ namespace Headroom
             else animation.Add((canvas, progress) => DrawBar(canvas, rect, animation.Value(row.Percent, progress), color, theme));
             x += style.BarWidth + Gap * s;
 
-            if (columns.Reset > 0) DrawText(g, row.Reset, style.Reset, soft, x, y, height);
+            if (columns.Reset > 0) DrawReset(g, style, columns, row, soft, x, y, height);
+        }
+
+        // Lines up the units of both rows, with the numbers right-aligned in front of them.
+        static void DrawReset(Graphics g, Style style, Columns columns, UsageRow row, Color color, float x, float y, float height)
+        {
+            if (row.Amounts == null)
+            {
+                DrawText(g, row.Reset, style.Reset, color, x + columns.Reset - MeasureText(g, row.Reset, style.Reset), y, height);
+                return;
+            }
+            var minor = row.Amounts[row.Amounts.Length - 1];
+            DrawDigits(g, style.Reset, minor.Number, color, x + columns.MinorUnit, y, height);
+            DrawText(g, minor.Unit, style.Reset, color, x + columns.MinorUnit, y, height);
+            if (row.Amounts.Length == 1) return;
+            DrawDigits(g, style.Reset, row.Amounts[0].Number, color, x + columns.MajorUnit, y, height);
+            DrawText(g, row.Amounts[0].Unit, style.Reset, color, x + columns.MajorUnit, y, height);
         }
 
         static Font NumberFont(float size)
@@ -223,18 +269,39 @@ namespace Headroom
             return new Font("Segoe UI", size, FontStyle.Bold, GraphicsUnit.Pixel);
         }
 
-        // Right-aligned with a fixed place for each digit, so digits line up between rows and stay put when the value changes.
         static void DrawNumber(Graphics g, Font font, int percent, Color color, float right, float y, float height)
         {
-            string number = percent + "%";
-            // Whole pixels keep the gaps between glyphs even.
-            float digit = (float)Math.Round(MeasureText(g, "0000000000", font) / 10);
-            float x = right - MeasureText(g, "%", font) - (number.Length - 1) * digit;
+            float sign = right - MeasureText(g, "%", font);
+            DrawText(g, "%", font, color, sign, y, height);
+            DrawDigits(g, font, percent.ToString(), color, sign, y, height);
+        }
+
+        // Right-aligned with a fixed place for each digit, so digits line up between rows and stay put when the value changes.
+        static void DrawDigits(Graphics g, Font font, string number, Color color, float right, float y, float height)
+        {
+            float x = right - NumberWidth(g, number, font);
+            if (!number.All(char.IsDigit))
+            {
+                DrawText(g, number, font, color, x, y, height);
+                return;
+            }
+            float digit = DigitWidth(g, font);
             foreach (char c in number)
             {
                 DrawText(g, c.ToString(), font, color, x, y, height);
                 x += digit;
             }
+        }
+
+        static float NumberWidth(Graphics g, string number, Font font)
+        {
+            return number.All(char.IsDigit) ? number.Length * DigitWidth(g, font) : MeasureText(g, number, font);
+        }
+
+        // Whole pixels keep the gaps between glyphs even.
+        static float DigitWidth(Graphics g, Font font)
+        {
+            return (float)Math.Round(MeasureText(g, "0000000000", font) / 10);
         }
 
         static void DrawBar(Graphics g, RectangleF r, float percent, Color color, Theme theme)
