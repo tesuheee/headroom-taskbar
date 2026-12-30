@@ -42,12 +42,15 @@ namespace Headroom
                 settings.ShowCodex = ReadBool(root, "showCodex", settings.ShowCodex);
                 settings.ShowClaude = ReadBool(root, "showClaude", settings.ShowClaude);
                 settings.ShowMuse = ReadBool(root, "showMuse", settings.ShowMuse);
+                settings.ShowGemini = ReadBool(root, "showGemini", settings.ShowGemini);
                 settings.CodexShowUsed = ReadBool(root, "codexShowUsed", settings.CodexShowUsed);
                 settings.ClaudeShowUsed = ReadBool(root, "claudeShowUsed", settings.ClaudeShowUsed);
                 settings.MuseShowUsed = ReadBool(root, "museShowUsed", settings.MuseShowUsed);
+                settings.GeminiShowUsed = ReadBool(root, "geminiShowUsed", settings.GeminiShowUsed);
                 settings.CodexLoggedOut = ReadBool(root, "codexLoggedOut", settings.CodexLoggedOut);
                 settings.ClaudeLoggedOut = ReadBool(root, "claudeLoggedOut", settings.ClaudeLoggedOut);
                 settings.MuseLoggedOut = ReadBool(root, "museLoggedOut", settings.MuseLoggedOut);
+                settings.GeminiLoggedOut = ReadBool(root, "geminiLoggedOut", settings.GeminiLoggedOut);
                 settings.CodexLoginMethod = NormalizeLoginMethod(ReadString(root, "codexLoginMethod", settings.CodexLoginMethod));
                 settings.ClaudeLoginMethod = NormalizeLoginMethod(ReadString(root, "claudeLoginMethod", settings.ClaudeLoginMethod));
                 settings.FiveHourResetMode = NormalizeResetMode(ReadString(root, "fiveHourResetMode", settings.FiveHourResetMode));
@@ -77,12 +80,15 @@ namespace Headroom
                     { "showCodex", settings.ShowCodex },
                     { "showClaude", settings.ShowClaude },
                     { "showMuse", settings.ShowMuse },
+                    { "showGemini", settings.ShowGemini },
                     { "codexShowUsed", settings.CodexShowUsed },
                     { "claudeShowUsed", settings.ClaudeShowUsed },
                     { "museShowUsed", settings.MuseShowUsed },
+                    { "geminiShowUsed", settings.GeminiShowUsed },
                     { "codexLoggedOut", settings.CodexLoggedOut },
                     { "claudeLoggedOut", settings.ClaudeLoggedOut },
                     { "museLoggedOut", settings.MuseLoggedOut },
+                    { "geminiLoggedOut", settings.GeminiLoggedOut },
                     { "codexLoginMethod", settings.CodexLoginMethod },
                     { "claudeLoginMethod", settings.ClaudeLoginMethod },
                     { "fiveHourResetMode", settings.FiveHourResetMode },

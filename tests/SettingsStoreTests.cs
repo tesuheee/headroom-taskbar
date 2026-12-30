@@ -60,6 +60,7 @@ namespace Headroom
             True(!settings.ShowCodex, "show codex");
             True(settings.ShowClaude, "show claude");
             True(!settings.ShowMuse, "muse is hidden by default");
+            True(!settings.ShowGemini, "gemini is hidden by default");
             Equal("auto", settings.CodexLoginMethod, "codex login");
             Equal("cli", settings.ClaudeLoginMethod, "claude login");
             Equal("time", settings.FiveHourResetMode, "5h reset mode");
@@ -70,6 +71,8 @@ namespace Headroom
             settings.DisplayLanguage = "en";
             settings.SetShown("Muse", true);
             settings.SetShowsUsed("Muse", true);
+            settings.SetShown("Gemini", true);
+            settings.SetLoggedOut("Gemini", true);
             settings.NormalIntervalMinutes = 77;
             SettingsStore.Save(path, settings);
             var saved = SettingsStore.Load(path, null);
@@ -77,6 +80,9 @@ namespace Headroom
             Equal("en", saved.DisplayLanguage, "saved display language");
             True(saved.IsShown("Muse"), "saved show muse");
             True(saved.ShowsUsed("Muse"), "saved muse value");
+            True(saved.IsShown("Gemini"), "saved show gemini");
+            True(!saved.ShowsUsed("Gemini"), "gemini value unchanged");
+            True(saved.IsLoggedOut("Gemini") && !saved.IsLoggedOut("Muse"), "saved gemini logout");
             True(!saved.IsShown("Codex"), "codex unchanged");
             Equal(77, saved.NormalIntervalMinutes, "saved interval");
         }

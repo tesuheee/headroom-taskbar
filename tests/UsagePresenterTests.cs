@@ -154,9 +154,9 @@ namespace Headroom
                 Equal(4, targets.Count, "two values and two reset times");
                 targets[0].Toggle(settings);
                 Equal(28, UsagePresenter.Card(service, settings, Now).Rows[0].Percent, "used");
-                Equal(true, settings.CodexShowUsed && settings.ClaudeShowUsed && settings.MuseShowUsed, "all services used");
+                Equal(true, settings.CodexShowUsed && settings.ClaudeShowUsed && settings.MuseShowUsed && settings.GeminiShowUsed, "all services used");
                 targets[2].Toggle(settings);
-                Equal(false, settings.CodexShowUsed || settings.ClaudeShowUsed || settings.MuseShowUsed, "all services remaining");
+                Equal(false, settings.CodexShowUsed || settings.ClaudeShowUsed || settings.MuseShowUsed || settings.GeminiShowUsed, "all services remaining");
                 settings.WeeklyResetMode = "relative";
                 targets[1].Toggle(settings);
                 Equal("time", settings.FiveHourResetMode, "5h clock");

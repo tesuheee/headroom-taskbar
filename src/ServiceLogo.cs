@@ -23,7 +23,7 @@ namespace Headroom
 
         public static void Draw(Graphics g, string service, RectangleF box, Theme theme)
         {
-            using (var path = Parse(service == "Claude" ? ClaudePath : service == "Muse" ? MusePath : OpenAIPath))
+            using (var path = Parse(service == "Claude" ? ClaudePath : service == "Muse" ? MusePath : service == "Gemini" ? GeminiPath : OpenAIPath))
             using (var matrix = new Matrix(box.Width / ViewBox, 0, 0, box.Height / ViewBox, box.X, box.Y))
             using (var brush = LogoBrush(service, box, theme))
             {
@@ -37,6 +37,11 @@ namespace Headroom
             if (service == "Claude") return new SolidBrush(Color.FromArgb(217, 119, 87));
             if (service == "Muse")
                 return new LinearGradientBrush(box, Color.FromArgb(0, 82, 230), Color.FromArgb(0, 125, 253), LinearGradientMode.ForwardDiagonal)
+                {
+                    WrapMode = WrapMode.TileFlipXY
+                };
+            if (service == "Gemini")
+                return new LinearGradientBrush(box, Color.FromArgb(66, 133, 244), Color.FromArgb(217, 101, 160), LinearGradientMode.ForwardDiagonal)
                 {
                     WrapMode = WrapMode.TileFlipXY
                 };
@@ -106,6 +111,13 @@ namespace Headroom
             "19.98 C3.75 19.98 3.24 19.36 3.24 18.38 C3.24 17.4 3.52 15.76 3.83 13.72 C3.98 12.74 4.15 11.67 4.35 10.53 C4.5 9.71 " +
             "4.75 8.26 4.9 7.37 C4.2 8.46 2.94 10.42 2.56 11.01 C2.13 11.67 1.75 12.15 1.12 12.15 C0.42 12.15 0 11.6 0 10.97 C0 " +
             "10.34 0.32 9.85 0.84 8.99 C1.52 7.88 2.73 6.38 3.39 5.58 C4.17 4.65 4.95 3.87 5.91 3.87 Z";
+
+        const string GeminiPath =
+            "M11.47 0.37 C11.65 -0.13 12.35 -0.12 12.52 0.38 L12.99 1.77 C13.7 3.84 14.86 5.72 16.38 7.28 C17.91 8.84 19.76 10.04 " +
+            "21.81 10.79 L23.34 11.35 C23.82 11.52 23.83 12.22 23.34 12.4 L21.81 12.96 C19.82 13.7 18.01 14.86 16.51 16.36 C15.01 " +
+            "17.87 13.86 19.69 13.13 21.69 L12.53 23.34 C12.35 23.83 11.67 23.83 11.49 23.34 L10.86 21.64 C10.13 19.65 8.98 17.85 " +
+            "7.48 16.35 C5.99 14.85 4.2 13.7 2.22 12.97 L0.66 12.39 C0.18 12.21 0.17 11.52 0.66 11.34 L2.25 10.75 C4.22 10.01 6 " +
+            "8.85 7.49 7.36 C8.97 5.86 10.12 4.06 10.84 2.07 L11.47 0.37 Z";
 
         const string OpenAIPath =
             "M13.8 23.98 C13.02 23.98 12.25 23.82 11.54 23.52 C10.83 23.22 10.18 22.79 9.64 22.25 C9.03 22.46 8.39 22.56 7.75 22.56 " +

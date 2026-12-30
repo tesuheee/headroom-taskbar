@@ -53,7 +53,7 @@ namespace Headroom
             if (ResetLabel == null)
             {
                 bool used = !settings.ShowsUsed(Service);
-                settings.ClaudeShowUsed = settings.CodexShowUsed = settings.MuseShowUsed = used;
+                settings.ClaudeShowUsed = settings.CodexShowUsed = settings.MuseShowUsed = settings.GeminiShowUsed = used;
                 return;
             }
 

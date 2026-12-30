@@ -112,6 +112,32 @@ namespace Headroom
             return data;
         }
 
+        // Input is the message of gemini-usage.js.
+        public static UsageData ParseGemini(string json)
+        {
+            var data = new UsageData { Name = "Gemini", Source = "gemini.google.com", UpdatedAt = DateTime.Now };
+            var root = string.IsNullOrWhiteSpace(json) ? null : Json.ParseObject(json);
+            if (root != null && Json.String(root, "state") == "ok")
+            {
+                var fiveHour = Json.Object(root, "fiveHour");
+                if (fiveHour != null)
+                {
+                    data.FiveHourUsed = Json.Double(fiveHour, "percentUsed");
+                    string reset = Json.String(fiveHour, "resetsAt");
+                    if (!string.IsNullOrEmpty(reset)) data.FiveHourReset = ConvertIsoToLegacyFormat(reset);
+                }
+                var weekly = Json.Object(root, "weekly");
+                if (weekly != null)
+                {
+                    data.WeeklyUsed = Json.Double(weekly, "percentUsed");
+                    string reset = Json.String(weekly, "resetsAt");
+                    if (!string.IsNullOrEmpty(reset)) data.WeeklyReset = ConvertIsoToLegacyFormat(reset);
+                }
+            }
+            if (!data.HasAnyValue()) data.Status = "no_data";
+            return data;
+        }
+
         static void AssignCodexWindow(UsageData data, System.Collections.Generic.Dictionary<string, object> window, bool isPrimary)
         {
             if (window == null) return;

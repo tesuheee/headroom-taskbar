@@ -334,9 +334,10 @@ namespace Headroom
             {
                 account = Item(T("ログアウト（このアプリのみ）", "Log out (this app only)"), () => Run(() => monitor.LogoutAsync(service)));
             }
-            // Muse has a single way to sign in.
-            if (service == monitor.Muse) return Submenu(T("Muse アカウント", "Muse account"), account);
-            return Submenu(T(service.Name + " アカウント", service.Name + " account"),
+            string title = T(service.Name + " アカウント", service.Name + " account");
+            // Services that are read from their web site have a single way to sign in.
+            if (monitor.UsesSite(service)) return Submenu(title, account);
+            return Submenu(title,
                 account,
                 Submenu(T("ログイン方法", "Login method"),
                     Setting(T("ブラウザOAuth", "Browser OAuth"), method == "browser", () => setMethod("browser")),
@@ -349,12 +350,14 @@ namespace Headroom
             bool claudeLoggedOut = settings.ClaudeLoggedOut;
             bool codexLoggedOut = settings.CodexLoggedOut;
             bool museLoggedOut = settings.MuseLoggedOut;
+            bool geminiLoggedOut = settings.GeminiLoggedOut;
             string menuLanguage = settings.MenuLanguage;
             string displayLanguage = settings.DisplayLanguage;
             settings.ResetToDefaults();
             settings.ClaudeLoggedOut = claudeLoggedOut;
             settings.CodexLoggedOut = codexLoggedOut;
             settings.MuseLoggedOut = museLoggedOut;
+            settings.GeminiLoggedOut = geminiLoggedOut;
             settings.MenuLanguage = menuLanguage;
             settings.DisplayLanguage = displayLanguage;
             settings.Save();

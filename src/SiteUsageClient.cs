@@ -9,18 +9,58 @@ using Microsoft.Web.WebView2.Core;
 
 namespace Headroom
 {
-    // Reads the Muse usage from muse.ai in a browser profile that belongs to this app.
-    // The user signs in on the site itself; the app never sees the password or the session cookies.
-    static class MuseUsageClient
+    // A service whose usage is only available on its web site.
+    sealed class UsageSite
     {
+        public static readonly UsageSite Muse = new UsageSite("Muse", "muse.ai", "/", UsageParsers.ParseMuse);
+        public static readonly UsageSite Gemini = new UsageSite("Gemini", "gemini.google.com", "/usage", UsageParsers.ParseGemini);
+
+        public readonly string Name, Host, Url;
+        public readonly Func<string, UsageData> Parse;
+
+        UsageSite(string name, string host, string path, Func<string, UsageData> parse)
+        {
+            Name = name;
+            Host = host;
+            Url = "https://" + host + path;
+            Parse = parse;
+        }
+
+        string Id
+        {
+            get { return Name.ToLowerInvariant(); }
+        }
+
+        public string ScriptName { get { return Id + "-usage.js"; } }
+        public string LogName { get { return Id + "-usage.txt"; } }
+        public string ProfilePath { get { return Path.Combine(AppSettings.SettingsDirectory, Id + "-browser"); } }
+
+        public bool Contains(string url)
+        {
+            Uri uri;
+            return Uri.TryCreate(url, UriKind.Absolute, out uri) && uri.Scheme == "https" && uri.Host == Host;
+        }
+    }
+
+    // Reads the usage from the site in a browser profile that belongs to this app.
+    // The user signs in on the site itself; the app never sees the password or the session cookies.
+    sealed class SiteUsageClient
+    {
+        readonly UsageSite site;
+
+        public SiteUsageClient(UsageSite site)
+        {
+            this.site = site;
+        }
+
         static readonly TimeSpan Timeout = TimeSpan.FromSeconds(60);
         static readonly TimeSpan[] RetryDelays = { TimeSpan.FromSeconds(2), TimeSpan.FromSeconds(5) };
         static readonly TimeSpan LoginPollInterval = TimeSpan.FromSeconds(3);
 
-        public static async Task<UsageFetchResult> FetchAsync()
+        public async Task<UsageFetchResult> FetchAsync()
         {
             using (var host = new Form { ShowInTaskbar = false })
-            using (var browser = await MuseBrowser.OpenAsync(host.Handle, false))
+            using (var browser = await SiteBrowser.OpenAsync(site, host.Handle, false))
             {
                 for (int attempt = 0; ; attempt++)
                 {
@@ -31,7 +71,7 @@ namespace Headroom
             }
         }
 
-        static async Task<string> QueryAsync(MuseBrowser browser)
+        async Task<string> QueryAsync(SiteBrowser browser)
         {
             try
             {
@@ -44,7 +84,7 @@ namespace Headroom
             }
         }
 
-        // muse.ai answers with 5xx now and then; a missing status means that the request itself failed.
+        // Sites answer with 5xx now and then; a missing status means that the request itself failed.
         static bool IsTemporaryError(string json)
         {
             if (State(json) != "error") return false;
@@ -52,8 +92,8 @@ namespace Headroom
             return !status.HasValue || status.Value >= 500;
         }
 
-        // Shows the sign-in window. True once muse.ai answers for a signed-in user; false when the user closes the window.
-        public static async Task<bool> LoginAsync(string title)
+        // Shows the sign-in window. True once the site answers for a signed-in user; false when the user closes the window.
+        public async Task<bool> LoginAsync(string title)
         {
             using (var form = new Form())
             {
@@ -66,7 +106,7 @@ namespace Headroom
                 form.FormClosed += (s, e) => closed = true;
                 form.Show();
                 form.Activate();
-                using (var browser = await MuseBrowser.OpenAsync(form.Handle, true))
+                using (var browser = await SiteBrowser.OpenAsync(site, form.Handle, true))
                 {
                     browser.Resize(form.ClientSize);
                     form.ClientSizeChanged += (s, e) => { if (!closed) browser.Resize(form.ClientSize); };
@@ -74,7 +114,7 @@ namespace Headroom
                     while (!closed)
                     {
                         await Task.Delay(LoginPollInterval);
-                        if (closed || !browser.IsOnMuse) continue;
+                        if (closed || !browser.IsOnSite) continue;
                         // A navigation can drop the script before it answers.
                         Task<string> query = browser.QueryUsageAsync();
                         if (await Task.WhenAny(query, Task.Delay(TimeSpan.FromSeconds(30))) != query) continue;
@@ -85,11 +125,11 @@ namespace Headroom
             return false;
         }
 
-        public static async Task LogoutAsync()
+        public async Task LogoutAsync()
         {
-            if (!Directory.Exists(MuseBrowser.ProfilePath)) return;
+            if (!Directory.Exists(site.ProfilePath)) return;
             using (var host = new Form { ShowInTaskbar = false })
-            using (var browser = await MuseBrowser.OpenAsync(host.Handle, false))
+            using (var browser = await SiteBrowser.OpenAsync(site, host.Handle, false))
                 await browser.ClearAsync();
         }
 
@@ -99,69 +139,60 @@ namespace Headroom
             return root == null ? null : Json.String(root, "state");
         }
 
-        static UsageFetchResult ToResult(string json)
+        UsageFetchResult ToResult(string json)
         {
             string state = State(json);
-            if (state == "signed_out") return UsageFetchResult.LoginRequired("Muse", "muse.ai");
+            if (state == "signed_out") return UsageFetchResult.LoginRequired(site.Name, site.Host);
             if (state == "error" && Json.Long(Json.ParseObject(json), "status") == 429)
                 return new UsageFetchResult { RateLimitedUntil = DateTime.Now.AddMinutes(RefreshPolicy.DefaultRateLimitBackoffMinutes) };
-            UsageData data = UsageParsers.ParseMuse(json);
-            return data.HasAnyValue() ? new UsageFetchResult { Data = data } : UsageFetchResult.FetchError("muse-usage.txt", json);
+            UsageData data = site.Parse(json);
+            return data.HasAnyValue() ? new UsageFetchResult { Data = data } : UsageFetchResult.FetchError(site.LogName, json);
         }
 
-        static async Task WithTimeout(Task task)
+        async Task WithTimeout(Task task)
         {
-            if (await Task.WhenAny(task, Task.Delay(Timeout)) != task) throw new TimeoutException("muse.ai did not answer");
+            if (await Task.WhenAny(task, Task.Delay(Timeout)) != task) throw new TimeoutException(site.Host + " did not answer");
             await task;
         }
 
-        static async Task<string> WithTimeout(Task<string> task)
+        async Task<string> WithTimeout(Task<string> task)
         {
             await WithTimeout((Task)task);
             return task.Result;
         }
     }
 
-    sealed class MuseBrowser : IDisposable
+    sealed class SiteBrowser : IDisposable
     {
-        const string HomeUrl = "https://muse.ai/";
-        static Task<CoreWebView2Environment> environment;
+        static readonly Dictionary<UsageSite, Task<CoreWebView2Environment>> environments = new Dictionary<UsageSite, Task<CoreWebView2Environment>>();
 
+        readonly UsageSite site;
         readonly CoreWebView2Controller controller;
 
-        public static string ProfilePath
+        SiteBrowser(UsageSite site, CoreWebView2Controller controller)
         {
-            get { return Path.Combine(AppSettings.SettingsDirectory, "muse-browser"); }
-        }
-
-        MuseBrowser(CoreWebView2Controller controller)
-        {
+            this.site = site;
             this.controller = controller;
         }
 
-        public static async Task<MuseBrowser> OpenAsync(IntPtr parent, bool visible)
+        public static async Task<SiteBrowser> OpenAsync(UsageSite site, IntPtr parent, bool visible)
         {
-            if (environment == null || environment.IsFaulted)
+            Task<CoreWebView2Environment> environment;
+            if (!environments.TryGetValue(site, out environment) || environment.IsFaulted)
             {
                 WebViewLibrary.PrepareLoader();
-                environment = CoreWebView2Environment.CreateAsync(null, ProfilePath);
+                environments[site] = environment = CoreWebView2Environment.CreateAsync(null, site.ProfilePath);
             }
             var controller = await (await environment).CreateCoreWebView2ControllerAsync(parent);
             controller.IsVisible = visible;
             controller.CoreWebView2.Settings.AreDevToolsEnabled = false;
             controller.CoreWebView2.IsMuted = true;
-            return new MuseBrowser(controller);
+            return new SiteBrowser(site, controller);
         }
 
-        public bool IsOnMuse
+        public bool IsOnSite
         {
-            get { return IsMuse(controller.CoreWebView2.Source); }
-        }
-
-        static bool IsMuse(string url)
-        {
-            Uri uri;
-            return Uri.TryCreate(url, UriKind.Absolute, out uri) && uri.Scheme == "https" && uri.Host == "muse.ai";
+            get { return site.Contains(controller.CoreWebView2.Source); }
         }
 
         public void Resize(Size size)
@@ -171,7 +202,7 @@ namespace Headroom
 
         public void Start()
         {
-            controller.CoreWebView2.Navigate(HomeUrl);
+            controller.CoreWebView2.Navigate(site.Url);
         }
 
         public async Task NavigateAsync()
@@ -180,7 +211,7 @@ namespace Headroom
             EventHandler<CoreWebView2NavigationCompletedEventArgs> handler = (s, e) =>
             {
                 if (e.IsSuccess) done.TrySetResult(true);
-                else done.TrySetException(new InvalidOperationException("muse.ai: " + e.WebErrorStatus + " " + e.HttpStatusCode));
+                else done.TrySetException(new InvalidOperationException(site.Host + ": " + e.WebErrorStatus + " " + e.HttpStatusCode));
             };
             controller.CoreWebView2.NavigationCompleted += handler;
             try
@@ -193,16 +224,16 @@ namespace Headroom
 
         public async Task<string> QueryUsageAsync()
         {
-            if (!IsOnMuse) return "{\"state\":\"signed_out\"}";
+            if (!IsOnSite) return "{\"state\":\"signed_out\"}";
             var done = new TaskCompletionSource<string>();
             EventHandler<CoreWebView2WebMessageReceivedEventArgs> handler = (s, e) =>
             {
-                if (IsMuse(e.Source)) done.TrySetResult(e.TryGetWebMessageAsString());
+                if (site.Contains(e.Source)) done.TrySetResult(e.TryGetWebMessageAsString());
             };
             controller.CoreWebView2.WebMessageReceived += handler;
             try
             {
-                await controller.CoreWebView2.ExecuteScriptAsync(WebViewLibrary.ReadText("muse-usage.js"));
+                await controller.CoreWebView2.ExecuteScriptAsync(WebViewLibrary.ReadText(site.ScriptName));
                 return await done.Task;
             }
             finally { controller.CoreWebView2.WebMessageReceived -= handler; }

@@ -41,6 +41,16 @@ namespace Headroom
             True(!UsageParsers.ParseMuse(ReadFixture(root, "02-five-hour-exhausted", "muse.json")).TopupRemaining.HasValue, "Muse without additional tokens");
             Equal(0.0, UsageParsers.ParseTokenCount("100%使用済み(残り0トークン)").Value, "no tokens left");
             True(!UsageParsers.ParseTokenCount("100% used").HasValue, "label without a token count");
+
+            var gemini = UsageParsers.ParseGemini(ReadFixture(root, "01-ok", "gemini.json"));
+            Equal("Gemini", gemini.Name, "Gemini name");
+            Equal(88, gemini.FiveHourRemainingPercent().Value, "Gemini 5h remaining");
+            Equal(66, gemini.WeeklyRemainingPercent().Value, "Gemini weekly remaining");
+            True(!string.IsNullOrEmpty(gemini.FiveHourReset), "Gemini 5h reset");
+            True(!string.IsNullOrEmpty(gemini.WeeklyReset), "Gemini weekly reset");
+            var weeklyOnly = UsageParsers.ParseGemini("{\"state\":\"ok\",\"weekly\":{\"percentUsed\":0}}");
+            True(!weeklyOnly.FiveHourUsed.HasValue, "Gemini without a 5h window");
+            Equal(100, weeklyOnly.WeeklyRemainingPercent().Value, "Gemini unused week");
         }
 
         static void TestExhaustedFixtures(string root)
@@ -64,6 +74,8 @@ namespace Headroom
 
             Equal("no_data", UsageParsers.ParseMuse(ReadFixture(root, "05-no-data", "muse.json")).Status, "Muse no-data status");
             Equal("no_data", UsageParsers.ParseMuse("").Status, "Muse empty status");
+            Equal("no_data", UsageParsers.ParseGemini(ReadFixture(root, "05-no-data", "gemini.json")).Status, "Gemini no-data status");
+            Equal("no_data", UsageParsers.ParseGemini("").Status, "Gemini empty status");
         }
 
         static void TestNestedObjectsDoNotBreakCodexParser()

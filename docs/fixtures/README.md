@@ -7,6 +7,7 @@ Each scenario contains:
 - `claude.json`: response shaped like Claude usage API output.
 - `codex.json`: response shaped like Codex usage API output.
 - `muse.json`: message shaped like the output of `src/muse-usage.js`. Muse appears once it is switched on in the menu.
+- `gemini.json`: message shaped like the output of `src/gemini-usage.js`. Gemini appears once it is switched on in the menu.
 
 Scenarios:
 

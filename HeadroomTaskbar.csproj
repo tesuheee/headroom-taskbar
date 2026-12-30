@@ -45,6 +45,9 @@
     <EmbeddedResource Include="src\muse-usage.js">
       <LogicalName>muse-usage.js</LogicalName>
     </EmbeddedResource>
+    <EmbeddedResource Include="src\gemini-usage.js">
+      <LogicalName>gemini-usage.js</LogicalName>
+    </EmbeddedResource>
   </ItemGroup>
   <Import Project="$(MSBuildToolsPath)\Microsoft.CSharp.targets" />
 </Project>

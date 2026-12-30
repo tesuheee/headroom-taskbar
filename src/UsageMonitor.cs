@@ -18,8 +18,6 @@ namespace Headroom
         const string ClaudeUrl = "https://claude.ai/settings/usage";
         const string CodexUrl = "https://chatgpt.com/codex/cloud/settings/analytics#usage";
 
-        const string MuseUrl = "https://muse.ai/";
-
         static readonly HttpClient httpClient;
 
         readonly AppSettings settings;
@@ -30,8 +28,10 @@ namespace Headroom
 
         public readonly ServiceState Claude = new ServiceState("Claude", ClaudeUrl, Color.FromArgb(45, 132, 235));
         public readonly ServiceState Codex = new ServiceState("Codex", CodexUrl, Color.FromArgb(26, 177, 92));
-        // Each refresh starts a browser, so Muse has its own lower limit for the interval.
-        public readonly ServiceState Muse = new ServiceState("Muse", MuseUrl, Color.FromArgb(139, 98, 240)) { MinimumInterval = TimeSpan.FromMinutes(5) };
+        // Each refresh starts a browser, so services read from their web site have a lower limit for the interval.
+        public readonly ServiceState Muse = new ServiceState("Muse", UsageSite.Muse.Url, Color.FromArgb(139, 98, 240)) { MinimumInterval = TimeSpan.FromMinutes(5) };
+        public readonly ServiceState Gemini = new ServiceState("Gemini", UsageSite.Gemini.Url, Color.FromArgb(22, 176, 200)) { MinimumInterval = TimeSpan.FromMinutes(5) };
+        readonly Dictionary<ServiceState, SiteUsageClient> siteClients;
         public readonly ServiceState[] Services;
 
         public event Action Changed;
@@ -47,7 +47,12 @@ namespace Headroom
         {
             this.settings = settings;
             ui = SynchronizationContext.Current;
-            Services = new[] { Claude, Codex, Muse };
+            Services = new[] { Claude, Codex, Muse, Gemini };
+            siteClients = new Dictionary<ServiceState, SiteUsageClient>
+            {
+                { Muse, new SiteUsageClient(UsageSite.Muse) },
+                { Gemini, new SiteUsageClient(UsageSite.Gemini) }
+            };
             foreach (var service in Services)
                 if (settings.IsLoggedOut(service.Name)) MarkLoggedOut(service);
             schedulerTimer.Tick += async (s, e) => await RunScheduledRefreshAsync();
@@ -82,6 +87,11 @@ namespace Headroom
             schedulerTimer.Interval = RefreshPolicy.SchedulerIntervalMs;
             schedulerTimer.Start();
             await RefreshAllAsync();
+        }
+
+        public bool UsesSite(ServiceState service)
+        {
+            return siteClients.ContainsKey(service);
         }
 
         public bool IsShown(ServiceState service)
@@ -124,8 +134,8 @@ namespace Headroom
 
                 UsageFetchResult result = service == Claude
                     ? await ClaudeUsageClient.FetchAsync(httpClient, ClaudeCredentialPath)
-                    : service == Muse
-                        ? await MuseUsageClient.FetchAsync()
+                    : UsesSite(service)
+                        ? await siteClients[service].FetchAsync()
                         : await CodexUsageClient.FetchAsync(httpClient, CodexCredentialPath);
                 if (result.CredentialRefreshed) lastNotify[service.Name] = DateTime.Now;
                 // A logout during the request wins over its response.
@@ -195,6 +205,7 @@ namespace Headroom
                 else
                     service.Data = service == Claude ? UsageParsers.ParseClaudeApi(json)
                         : service == Muse ? UsageParsers.ParseMuse(json)
+                        : service == Gemini ? UsageParsers.ParseGemini(json)
                         : UsageParsers.ParseCodexApi(json);
             }
             service.Status = service.Data.Status;
@@ -251,8 +262,8 @@ namespace Headroom
             {
                 ok = service == Claude
                     ? await ClaudeBrowserLoginFlow.StartAsync(httpClient, ClaudeCredentialPath)
-                    : service == Muse
-                        ? await MuseUsageClient.LoginAsync(T("Muse にログイン - Headroom Taskbar", "Log in to Muse - Headroom Taskbar"))
+                    : UsesSite(service)
+                        ? await siteClients[service].LoginAsync(T(service.Name + " にログイン - Headroom Taskbar", "Log in to " + service.Name + " - Headroom Taskbar"))
                         : await CodexBrowserLoginFlow.StartAsync(httpClient, CodexCredentialPath);
             }
             catch (Exception ex)
@@ -322,7 +333,7 @@ namespace Headroom
             SetLoggedOut(service, true);
             MarkLoggedOut(service);
             RaiseChanged();
-            if (service == Muse) await MuseUsageClient.LogoutAsync();
+            if (UsesSite(service)) await siteClients[service].LogoutAsync();
         }
 
         static void MarkLoggedOut(ServiceState service)

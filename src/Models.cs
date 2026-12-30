@@ -123,12 +123,15 @@ namespace Headroom
         public bool ShowCodex = true;
         public bool ShowClaude = true;
         public bool ShowMuse = false;
+        public bool ShowGemini = false;
         public bool CodexShowUsed = false;
         public bool ClaudeShowUsed = false;
         public bool MuseShowUsed = false;
+        public bool GeminiShowUsed = false;
         public bool CodexLoggedOut = false;
         public bool ClaudeLoggedOut = false;
         public bool MuseLoggedOut = false;
+        public bool GeminiLoggedOut = false;
         public string CodexLoginMethod = "browser";
         public string ClaudeLoginMethod = "browser";
         public string FiveHourResetMode = "relative";
@@ -165,37 +168,40 @@ namespace Headroom
 
         public bool IsShown(string service)
         {
-            return service == "Claude" ? ShowClaude : service == "Muse" ? ShowMuse : ShowCodex;
+            return service == "Claude" ? ShowClaude : service == "Muse" ? ShowMuse : service == "Gemini" ? ShowGemini : ShowCodex;
         }
 
         public void SetShown(string service, bool value)
         {
             if (service == "Claude") ShowClaude = value;
             else if (service == "Muse") ShowMuse = value;
+            else if (service == "Gemini") ShowGemini = value;
             else ShowCodex = value;
         }
 
         public bool ShowsUsed(string service)
         {
-            return service == "Claude" ? ClaudeShowUsed : service == "Muse" ? MuseShowUsed : CodexShowUsed;
+            return service == "Claude" ? ClaudeShowUsed : service == "Muse" ? MuseShowUsed : service == "Gemini" ? GeminiShowUsed : CodexShowUsed;
         }
 
         public void SetShowsUsed(string service, bool value)
         {
             if (service == "Claude") ClaudeShowUsed = value;
             else if (service == "Muse") MuseShowUsed = value;
+            else if (service == "Gemini") GeminiShowUsed = value;
             else CodexShowUsed = value;
         }
 
         public bool IsLoggedOut(string service)
         {
-            return service == "Claude" ? ClaudeLoggedOut : service == "Muse" ? MuseLoggedOut : CodexLoggedOut;
+            return service == "Claude" ? ClaudeLoggedOut : service == "Muse" ? MuseLoggedOut : service == "Gemini" ? GeminiLoggedOut : CodexLoggedOut;
         }
 
         public void SetLoggedOut(string service, bool value)
         {
             if (service == "Claude") ClaudeLoggedOut = value;
             else if (service == "Muse") MuseLoggedOut = value;
+            else if (service == "Gemini") GeminiLoggedOut = value;
             else CodexLoggedOut = value;
         }
 
@@ -232,12 +238,15 @@ namespace Headroom
             ShowCodex = other.ShowCodex;
             ShowClaude = other.ShowClaude;
             ShowMuse = other.ShowMuse;
+            ShowGemini = other.ShowGemini;
             CodexShowUsed = other.CodexShowUsed;
             ClaudeShowUsed = other.ClaudeShowUsed;
             MuseShowUsed = other.MuseShowUsed;
+            GeminiShowUsed = other.GeminiShowUsed;
             CodexLoggedOut = other.CodexLoggedOut;
             ClaudeLoggedOut = other.ClaudeLoggedOut;
             MuseLoggedOut = other.MuseLoggedOut;
+            GeminiLoggedOut = other.GeminiLoggedOut;
             CodexLoginMethod = other.CodexLoginMethod;
             ClaudeLoginMethod = other.ClaudeLoginMethod;
             FiveHourResetMode = other.FiveHourResetMode;
