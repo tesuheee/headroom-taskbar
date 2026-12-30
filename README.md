@@ -13,7 +13,7 @@ Supported services:
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/images/taskbar-dark.png">
-  <img src="docs/images/taskbar-light.png" alt="Windows taskbar with the Claude and Codex usage between the app buttons and the notification area">
+  <img src="docs/images/taskbar-light.png" alt="Windows taskbar with the Claude, Codex, Muse and Gemini usage between the app buttons and the notification area">
 </picture>
 
 ## Reading the display

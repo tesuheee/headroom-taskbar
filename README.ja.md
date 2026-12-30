@@ -13,7 +13,7 @@ Headroom Taskbar は、AI の残量を Windows 11 のタスクバーの中に常
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/images/taskbar-dark.png">
-  <img src="docs/images/taskbar-light.png" alt="Windows のタスクバーの、アプリのボタンと通知領域の間に表示された Claude と Codex の使用量">
+  <img src="docs/images/taskbar-light.png" alt="Windows のタスクバーの、アプリのボタンと通知領域の間に表示された Claude、Codex、Muse、Gemini の使用量">
 </picture>
 
 ## 表示の見方
