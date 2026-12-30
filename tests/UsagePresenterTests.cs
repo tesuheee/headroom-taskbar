@@ -19,6 +19,7 @@ namespace Headroom
             TestTooltipLength();
             TestCardRows();
             TestStripTargets();
+            TestStripWidth();
             TestCardExhausted();
             TestCardWithoutValues();
             TestAdditionalTokens();
@@ -162,6 +163,23 @@ namespace Headroom
             targets.Clear();
             using (TaskbarStripRenderer.Render(cards, 48, 1, StripDensity.NoResetText, true, Theme.Dark, targets))
                 Equal(2, targets.Count, "hidden times have no target");
+        }
+
+        static void TestStripWidth()
+        {
+            foreach (var density in new[] { StripDensity.Full, StripDensity.ShortBars, StripDensity.NoResetText })
+                foreach (float scale in new[] { 1f, 1.25f, 1.5f, 2f })
+                {
+                    int expected = StripWidth(100, density, scale);
+                    for (int used = 0; used < 100; used++)
+                        Equal(expected, StripWidth(used, density, scale), "strip width at " + used + "%");
+                }
+        }
+
+        static int StripWidth(int used, StripDensity density, float scale)
+        {
+            var cards = new[] { UsagePresenter.Card(Service(used, used), new AppSettings(), Now) };
+            return TaskbarStripRenderer.MeasureWidth(cards, (int)(48 * scale), scale, density, true);
         }
 
         static void TestAdditionalTokens()

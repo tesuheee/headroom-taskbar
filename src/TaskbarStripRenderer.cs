@@ -60,10 +60,12 @@ namespace Headroom
 
     // Draws one group per service straight onto the taskbar: its logo, then number, bar and reset time per window.
     // A faint vertical line separates the groups.
-    // Each column is as wide as the text it shows, so the gaps look equal in every language.
+    // The number column always has room for three digits. The other text columns are as wide as the text they show,
+    // so the gaps look equal in every language.
     static class TaskbarStripRenderer
     {
         const float GroupGap = 24, DividerHeight = 24, EdgePadding = 6, RowMargin = 4, LogoSize = 20, LogoGap = 10, Gap = 8;
+        const string WidestNumber = "100%";
         const float LabelSize = 11, NumberSize = 14.5f, ResetSize = 12, BarHeight = 7;
 
         sealed class Style : IDisposable
@@ -106,7 +108,7 @@ namespace Headroom
                     return;
                 }
                 Label = card.Rows.Max(r => MeasureText(g, r.Label, style.Label));
-                Number = card.Rows.Max(r => MeasureText(g, r.Percent + "%", style.Number));
+                Number = MeasureText(g, WidestNumber, style.Number);
                 if (style.ShowReset) Reset = card.Rows.Max(r => MeasureText(g, r.Reset, style.Reset));
                 Width += Label + Number + style.BarWidth + Gap * 2 * style.Scale;
                 if (Reset > 0) Width += Gap * style.Scale + Reset;
@@ -192,8 +194,7 @@ namespace Headroom
             DrawText(g, row.Label, style.Label, soft, x, y, height);
             x += columns.Label + Gap * s;
 
-            string number = row.Percent + "%";
-            DrawText(g, number, style.Number, theme.NumberColor(row.Level), x + columns.Number - MeasureText(g, number, style.Number), y, height);
+            DrawNumber(g, style, row.Percent + "%", theme.NumberColor(row.Level), x + columns.Number, y, height);
             x += columns.Number + Gap * s;
 
             float barHeight = (float)Math.Round(BarHeight * s);
@@ -204,6 +205,19 @@ namespace Headroom
             x += style.BarWidth + Gap * s;
 
             if (columns.Reset > 0) DrawText(g, row.Reset, style.Reset, soft, x, y, height);
+        }
+
+        // Right-aligned with a fixed place for each digit, so digits line up between rows and stay put when the value changes.
+        static void DrawNumber(Graphics g, Style style, string number, Color color, float right, float y, float height)
+        {
+            // Whole pixels keep the gaps between glyphs even.
+            float digit = (float)Math.Round(MeasureText(g, "0000000000", style.Number) / 10);
+            float x = right - MeasureText(g, "%", style.Number) - (number.Length - 1) * digit;
+            foreach (char c in number)
+            {
+                DrawText(g, c.ToString(), style.Number, color, x, y, height);
+                x += digit;
+            }
         }
 
         static void DrawBar(Graphics g, RectangleF r, float percent, Color color, Theme theme)
