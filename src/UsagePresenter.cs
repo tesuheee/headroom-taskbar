@@ -33,7 +33,7 @@ namespace Headroom
         public int Percent;
         public UsageLevel Level;
         public string Reset;
-        // Reset as one or two amounts, or null when it is a time of day or a message.
+        // Reset as one or two amounts with units of one letter, or null for any other text.
         public UsageAmount[] Amounts;
         public bool HasResetTime;
     }
@@ -127,7 +127,7 @@ namespace Headroom
                     Percent = data.TopupDisplayPercent(showUsed).Value,
                     Level = stale ? UsageLevel.Inactive : Level(data.TopupDisplayPercent(false), settings),
                     Reset = tokens.ToString(),
-                    Amounts = tokens.HasValue ? new[] { tokens.Value } : null
+                    Amounts = tokens.HasValue && settings.EnglishDisplay ? new[] { tokens.Value } : null
                 });
             }
             return new UsageCard
@@ -147,7 +147,7 @@ namespace Headroom
                 Percent = percent,
                 Level = level,
                 HasResetTime = hasResetTime,
-                Amounts = hasResetTime && !IsClockMode(mode) ? DurationAmounts(ResetTarget(reset, now) - now, english) : null,
+                Amounts = english && hasResetTime && !IsClockMode(mode) ? DurationAmounts(ResetTarget(reset, now) - now, true, true) : null,
                 Reset = notStarted ? (english ? "Not started" : "未開始") : ShortResetText(reset, mode, english, now)
             };
         }
@@ -210,7 +210,7 @@ namespace Headroom
             if (string.IsNullOrWhiteSpace(raw) || !ResetTimes.TryParseTarget(raw, now, true, out target)) return "";
             if (target <= now) return english ? "resetting" : "リセット確認中";
             if (IsClockMode(mode)) return ClockText(target, english, now);
-            return english ? "in " + Duration(target - now, true) : "あと" + Duration(target - now, false);
+            return english ? "in " + Duration(target - now, true, false) : "あと" + Duration(target - now, false, false);
         }
 
         public static string ShortResetText(string raw, string mode, bool english, DateTime now)
@@ -218,7 +218,7 @@ namespace Headroom
             DateTime target;
             if (string.IsNullOrWhiteSpace(raw) || !ResetTimes.TryParseTarget(raw, now, true, out target)) return "";
             if (target <= now) return english ? "checking" : "確認中";
-            return IsClockMode(mode) ? ClockText(target, english, now) : Duration(target - now, english);
+            return IsClockMode(mode) ? ClockText(target, english, now) : Duration(target - now, english, true);
         }
 
         public static string ClockText(DateTime value, bool english, DateTime now)
@@ -256,22 +256,24 @@ namespace Headroom
             return new UsageAmount { Number = number.ToString(), Unit = unit };
         }
 
-        static string Duration(TimeSpan span, bool english)
+        static string Duration(TimeSpan span, bool english, bool fixedWidth)
         {
-            return string.Join(english ? " " : "", DurationAmounts(span, english));
+            return string.Join(english ? " " : "", DurationAmounts(span, english, fixedWidth));
         }
 
-        static UsageAmount[] DurationAmounts(TimeSpan span, bool english)
+        // A fixed width writes the second amount with two digits, as in 4d 07h.
+        static UsageAmount[] DurationAmounts(TimeSpan span, bool english, bool fixedWidth)
         {
+            string second = fixedWidth ? "00" : "0";
             int total = (int)Math.Ceiling(span.TotalMinutes);
             int days = total / 1440;
             int hours = total % 1440 / 60;
             int minutes = total % 60;
             string hourUnit = english ? "h" : "時間";
-            var minute = Amount(minutes, english ? "m" : "分");
-            if (days > 0) return new[] { Amount(days, english ? "d" : "日"), Amount(hours, hourUnit) };
-            if (hours > 0) return new[] { Amount(hours, hourUnit), minute };
-            return new[] { minute };
+            string minuteUnit = english ? "m" : "分";
+            if (days > 0) return new[] { Amount(days, english ? "d" : "日"), Amount(hours.ToString(second), hourUnit) };
+            if (hours > 0) return new[] { Amount(hours, hourUnit), Amount(minutes.ToString(second), minuteUnit) };
+            return new[] { Amount(minutes, minuteUnit) };
         }
 
         public static string StatusText(ServiceState service, bool english)

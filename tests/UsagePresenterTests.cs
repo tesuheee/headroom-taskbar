@@ -180,6 +180,11 @@ namespace Headroom
             Equal("3h", rows[0].Amounts[0].ToString(), "hours");
             Equal("53m", rows[0].Amounts[1].ToString(), "minutes");
 
+            Equal("4d 01h", rows[1].Reset, "two digits after days");
+            service.Data.WeeklyReset = "2026/5/22 12:05";
+            Equal("5m", UsagePresenter.Card(service, settings, Now).Rows[1].Reset, "minutes alone");
+            service.Data.WeeklyReset = "2026/5/26 13:00";
+
             int expected = CountdownWidth(service, settings, 10);
             for (int minutes = 1; minutes < 60; minutes++)
                 Equal(expected, CountdownWidth(service, settings, minutes), "strip width at " + minutes + " minutes");
