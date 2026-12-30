@@ -4,6 +4,11 @@
 
 Headroom Taskbar shows your remaining Claude Code and Codex quota inside the Windows 11 taskbar. It has no separate window: everything is read and configured from the taskbar. It is derived from [Headroom](https://github.com/tesuheee/headroom-ai-usage-monitor), the desktop widget.
 
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/images/taskbar-dark.png">
+  <img src="docs/images/taskbar-light.png" width="663" alt="Claude, Codex and Muse usage in the taskbar: percentage, bar and time until reset for each window">
+</picture>
+
 ## Reading the display
 
 Claude and Codex appear side by side, left of the notification area. The Claude logo with blue bars is Claude Code, the OpenAI logo with green bars is Codex. Muse (purple bars) can be added, see below. Text colors follow the light or dark taskbar.
